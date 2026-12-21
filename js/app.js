@@ -98,6 +98,7 @@ function showView(name) {
 
 // ==================== LOBBY ====================
 function renderLobby() {
+  scheduleCTA();
   const list = $('player-list');
   list.innerHTML = S.players.length
     ? S.players.map((p, i) => `
@@ -210,6 +211,7 @@ $('btn-handoff').addEventListener('click', () => {
 });
 
 function renderGame() {
+  scheduleCTA();
   const p = current();
   $('round-now').textContent = S.round;
   $('round-total').textContent = S.rounds;
@@ -222,8 +224,10 @@ function renderGame() {
   const left = ROLLS_PER_TURN - S.rollsUsed;
   $('tray-hint').textContent = p.bot ? 'El bot está pensando…'
     : S.rollsUsed === 0 ? 'Toca el tapete o arrastra para apuntar'
-      : left === 0 ? 'Elige casilla en la cartilla'
-        : `Toca los que quieras relanzar · quedan ${left}`;
+      : S.picked ? 'Pulsa Apuntar para pasar el turno'
+        : left === 0 ? 'Elige casilla en la cartilla'
+          : S.reroll.length ? `Toca o arrastra el tapete para relanzar · quedan ${left}`
+            : `Toca dados para relanzar o elige casilla · quedan ${left}`;
 
   renderSheet(p);
   renderActions(p);
@@ -413,6 +417,7 @@ function tableHTML() {
 }
 
 function openTable(final) {
+  scheduleCTA();
   $('table-title').textContent = final ? 'Fin de la partida' : 'Puntuaciones';
   $('score-table').innerHTML = tableHTML();
   if (final) {
@@ -445,6 +450,37 @@ $('table-actions').addEventListener('click', (e) => {
 $('table-overlay').addEventListener('click', (e) => {
   if (e.target.id === 'table-overlay' && S.phase === 'game') $('table-overlay').hidden = true;
 });
+
+// ==================== LLAMADAS A LA ACCIÓN ====================
+// Si el jugador se queda quieto, se resalta lo siguiente que tiene que hacer.
+const CTA_DELAY = 1800;
+let ctaTimer;
+function clearCTA() {
+  document.querySelectorAll('.cta, .cta-soft').forEach((e) => e.classList.remove('cta', 'cta-soft'));
+  $('tray').classList.remove('cta-throw', 'cta-dice');
+}
+function scheduleCTA() {
+  clearCTA();
+  clearTimeout(ctaTimer);
+  ctaTimer = setTimeout(() => ctaTargets().forEach(([el, cls = 'cta']) => el?.classList.add(cls)), CTA_DELAY);
+}
+function ctaTargets() {
+  if (!$('settings').hidden) return [];
+  if (!$('table-overlay').hidden) return S.phase === 'over' ? [[document.querySelector('[data-act="again"]')]] : [];
+  if (!$('handoff').hidden) return [[$('btn-handoff')]];
+  if (S.phase === 'lobby') return S.players.length ? [[$('btn-start')]] : [[$('add-name')], [$('btn-add-bot')]];
+  if (S.phase !== 'game' || busy || current().bot) return [];
+  if (S.picked) return [[$('btn-next')]];
+  if (S.rollsUsed === 0) return [[$('tray'), 'cta-throw']];
+  if (S.reroll.length) return [[$('tray'), 'cta-throw'], [$('btn-roll')]];
+  // Casilla que más puntúa ahora mismo
+  const cells = [...document.querySelectorAll('#sheet .cell:not([disabled])')];
+  const best = cells.reduce((b, c) => (+c.querySelector('.pt').textContent > +(b?.querySelector('.pt').textContent ?? -1) ? c : b), null);
+  if (S.rollsUsed < ROLLS_PER_TURN) return [[$('tray'), 'cta-dice'], [best]];
+  return cells.map((c) => [c, c === best ? 'cta' : 'cta-soft']);
+}
+document.addEventListener('pointerdown', scheduleCTA, true);
+document.addEventListener('input', scheduleCTA, true);
 
 // ==================== ARRANQUE ====================
 renderLobby();

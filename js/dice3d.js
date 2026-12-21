@@ -154,7 +154,10 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
   }
 
   // Jugada destacada: brillo y salto en los dados que la forman, el resto se apaga
+  let hlTimer;
   function highlight(name, mask) {
+    clearTimeout(hlTimer);
+    hlTimer = setTimeout(clearHighlight, 2400); // se apaga solo para dejar elegir dados tranquilo
     label.textContent = name;
     label.classList.add('on');
     bodies.forEach((b, i) => {
