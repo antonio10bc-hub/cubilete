@@ -1,0 +1,95 @@
+// Reglas puras: categorías de la cartilla y su puntuación. Sin DOM, se prueban en tests/.
+
+export const DICE = 5;
+export const ROLLS_PER_TURN = 3;
+
+const counts = (dice) => {
+  const c = [0, 0, 0, 0, 0, 0, 0];
+  for (const d of dice) c[d] += 1;
+  return c;
+};
+const sum = (dice) => dice.reduce((a, b) => a + b, 0);
+// Valor más alto que aparece al menos n veces (0 si ninguno)
+const highestOfAKind = (c, n) => {
+  for (let v = 6; v >= 1; v -= 1) if (c[v] >= n) return v;
+  return 0;
+};
+
+const single = (v) => (dice) => counts(dice)[v] * v;
+
+export const CATEGORIES = [
+  { id: 'unos', name: 'Unos', hint: 'Suma de los 1', group: 'num', score: single(1) },
+  { id: 'doses', name: 'Doses', hint: 'Suma de los 2', group: 'num', score: single(2) },
+  { id: 'treses', name: 'Treses', hint: 'Suma de los 3', group: 'num', score: single(3) },
+  { id: 'cuatros', name: 'Cuatros', hint: 'Suma de los 4', group: 'num', score: single(4) },
+  { id: 'cincos', name: 'Cincos', hint: 'Suma de los 5', group: 'num', score: single(5) },
+  { id: 'seises', name: 'Seises', hint: 'Suma de los 6', group: 'num', score: single(6) },
+  {
+    id: 'pareja', name: 'Pareja', hint: '2 iguales · suma', group: 'combo',
+    score: (d) => highestOfAKind(counts(d), 2) * 2,
+  },
+  {
+    id: 'doble', name: 'Doble pareja', hint: '2+2 iguales · suma', group: 'combo',
+    score: (d) => {
+      const c = counts(d);
+      const pairs = [];
+      for (let v = 6; v >= 1; v -= 1) if (c[v] >= 2) pairs.push(v);
+      if (pairs.length >= 2) return (pairs[0] + pairs[1]) * 2;
+      // Repóker / póker cuentan como doble pareja del mismo número
+      if (pairs.length === 1 && c[pairs[0]] >= 4) return pairs[0] * 4;
+      return 0;
+    },
+  },
+  {
+    id: 'trio', name: 'Trío', hint: '3 iguales · suma', group: 'combo',
+    score: (d) => highestOfAKind(counts(d), 3) * 3,
+  },
+  {
+    id: 'escalera', name: 'Escalera', hint: '5 seguidos · 40', group: 'combo',
+    score: (d) => {
+      const s = [...d].sort((a, b) => a - b).join('');
+      return s === '12345' || s === '23456' ? 40 : 0;
+    },
+  },
+  {
+    id: 'full', name: 'Full', hint: 'Trío + pareja · 25', group: 'combo',
+    score: (d) => {
+      const vals = counts(d).filter((n) => n > 0).sort();
+      return (vals.join() === '2,3' || vals.join() === '5') ? 25 : 0;
+    },
+  },
+  {
+    id: 'poker', name: 'Póker', hint: '4 iguales · suma', group: 'combo',
+    score: (d) => highestOfAKind(counts(d), 4) * 4,
+  },
+  {
+    id: 'repoker', name: 'Repóker', hint: '5 iguales · 50', group: 'combo',
+    score: (d) => (highestOfAKind(counts(d), 5) ? 50 : 0),
+  },
+];
+
+export const CAT_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+export const MAX_ROUNDS = CATEGORIES.length; // una casilla por ronda
+
+// Bonus de la parte de arriba (como en la cartilla clásica)
+export const UPPER_TARGET = 63;
+export const UPPER_BONUS = 35;
+
+export function scoreFor(catId, dice) {
+  return CAT_BY_ID[catId].score(dice);
+}
+
+export function upperSum(card) {
+  return CATEGORIES.filter((c) => c.group === 'num').reduce((a, c) => a + (card[c.id] ?? 0), 0);
+}
+
+export function totalScore(card) {
+  const all = CATEGORIES.reduce((a, c) => a + (card[c.id] ?? 0), 0);
+  return all + (upperSum(card) >= UPPER_TARGET ? UPPER_BONUS : 0);
+}
+
+export function rollDie(rng = Math.random) {
+  return 1 + Math.floor(rng() * 6);
+}
+
+export { counts, sum };

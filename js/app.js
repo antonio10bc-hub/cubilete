@@ -1,0 +1,383 @@
+import { CATEGORIES, CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, UPPER_BONUS, UPPER_TARGET, rollDie, scoreFor, totalScore, upperSum } from './rules.js';
+import { chooseCategory, chooseReroll } from './bot.js';
+
+const SAVE_KEY = 'cubilete:v1';
+const MAX_PLAYERS = 8;
+const COLORS = ['#e8604c', '#4c8de8', '#5bb35b', '#e8b84c', '#a66be0', '#e86fb0', '#3cb8b0', '#8a6a4e'];
+const BOT_NAMES = ['Dadobot', 'Tahúr 3000', 'La Máquina', 'Cubilete-9', 'Tita Dados', 'Señor Póker', 'Chispas', 'Robocubo'];
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// ---------- Estado (se guarda en el móvil para sobrevivir a recargas) ----------
+let S = load() || { phase: 'lobby', players: [], rounds: MAX_ROUNDS };
+let busy = false;      // animación o bot en marcha: no se aceptan toques
+let botToken = 0;      // invalida un bot en curso si se sale de la partida
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
+}
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* sin espacio: da igual */ }
+}
+
+const current = () => S.players[S.turn];
+
+// ---------- Utilidades de UI ----------
+function dieHTML(v, i, extra = '') {
+  if (!v) return `<div class="die blank ${extra}" data-i="${i}"></div>`;
+  const cells = Array.from({ length: 9 }, (_, k) => (PIPS[v].includes(k) ? '<span class="pip"></span>' : '<span></span>')).join('');
+  return `<div class="die ${extra}" data-v="${v}" data-i="${i}">${cells}</div>`;
+}
+document.querySelectorAll('.brand-dice .die').forEach((el) => { el.outerHTML = dieHTML(+el.dataset.v, 0, 'die-sm'); });
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+let audio;
+function rattle() {
+  try {
+    navigator.vibrate?.(25);
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audio.currentTime;
+    for (let k = 0; k < 6; k += 1) {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = 'square';
+      o.frequency.value = 180 + Math.random() * 500;
+      const t = t0 + k * 0.05 + Math.random() * 0.02;
+      g.gain.setValueAtTime(0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+      o.connect(g).connect(audio.destination);
+      o.start(t);
+      o.stop(t + 0.05);
+    }
+  } catch { /* sin audio */ }
+}
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('view-active', v.id === `view-${name}`));
+}
+
+// ==================== LOBBY ====================
+function renderLobby() {
+  const list = $('player-list');
+  list.innerHTML = S.players.length
+    ? S.players.map((p, i) => `
+      <li class="player-row">
+        <span class="dot" style="background:${p.color}"></span>
+        <input class="input" data-name="${i}" value="${esc(p.name)}" maxlength="14" spellcheck="false" ${p.bot ? 'readonly' : ''} />
+        ${p.bot ? '<span class="tag">bot</span>' : ''}
+        <button class="rm" type="button" data-rm="${i}" aria-label="Quitar">✕</button>
+      </li>`).join('')
+    : '<li class="empty">Añade a los que vais a jugar ✍️</li>';
+  $('player-count').textContent = S.players.length;
+  $('rounds-value').textContent = S.rounds;
+  document.querySelectorAll('[data-rounds]').forEach((b) => b.classList.toggle('on', +b.dataset.rounds === S.rounds));
+  $('rounds-hint').textContent = S.rounds === MAX_ROUNDS ? 'cartilla completa' : `${S.rounds} de ${MAX_ROUNDS} casillas`;
+  const full = S.players.length >= MAX_PLAYERS;
+  $('add-name').disabled = full;
+  $('btn-add-bot').disabled = full;
+  $('btn-start').disabled = S.players.length === 0;
+}
+
+function freeColor() {
+  return COLORS.find((c) => !S.players.some((p) => p.color === c)) || COLORS[S.players.length % COLORS.length];
+}
+
+function addPlayer(name, bot = false) {
+  if (S.players.length >= MAX_PLAYERS) return;
+  S.players.push({ id: Math.random().toString(36).slice(2, 9), name, bot, color: freeColor(), card: {} });
+  save();
+  renderLobby();
+}
+
+$('add-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = $('add-name');
+  const name = input.value.trim() || `Jugador ${S.players.filter((p) => !p.bot).length + 1}`;
+  addPlayer(name);
+  input.value = '';
+  input.focus();
+});
+
+$('btn-add-bot').addEventListener('click', () => {
+  const taken = new Set(S.players.map((p) => p.name));
+  const free = BOT_NAMES.filter((n) => !taken.has(n));
+  addPlayer(free.length ? free[Math.floor(Math.random() * free.length)] : `Bot ${S.players.length + 1}`, true);
+});
+
+$('player-list').addEventListener('click', (e) => {
+  const rm = e.target.closest('[data-rm]');
+  if (!rm) return;
+  S.players.splice(+rm.dataset.rm, 1);
+  save();
+  renderLobby();
+});
+$('player-list').addEventListener('input', (e) => {
+  const i = e.target.dataset.name;
+  if (i == null) return;
+  S.players[+i].name = e.target.value.trim() || `Jugador ${+i + 1}`;
+  save();
+});
+
+function setRounds(n) {
+  S.rounds = Math.max(1, Math.min(MAX_ROUNDS, n));
+  save();
+  renderLobby();
+}
+document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => setRounds(S.rounds + +b.dataset.step)));
+$('rounds-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rounds]');
+  if (b) setRounds(+b.dataset.rounds);
+});
+
+$('btn-start').addEventListener('click', () => {
+  if (!S.players.length) return;
+  // Si estás escribiendo un nombre sin pulsar Añadir, también cuenta
+  const pending = $('add-name').value.trim();
+  if (pending && S.players.length < MAX_PLAYERS) { addPlayer(pending); $('add-name').value = ''; }
+  startGame();
+});
+
+// ==================== PARTIDA ====================
+function startGame() {
+  S.players.forEach((p) => { p.card = {}; });
+  Object.assign(S, { phase: 'game', round: 1, turn: 0 });
+  resetTurn();
+  save();
+  showView('game');
+  beginTurn(true);
+}
+
+function resetTurn() {
+  Object.assign(S, { dice: Array(DICE).fill(0), rollsUsed: 0, reroll: [], picked: null });
+}
+
+// Cada turno empieza con "pasa el móvil" (salvo bots, o si el mismo humano repite)
+function beginTurn(first = false) {
+  renderGame();
+  const p = current();
+  if (p.bot) { $('handoff').hidden = true; playBot(); return; }
+  const humans = S.players.filter((x) => !x.bot).length;
+  if (!first && humans === 1 && S.players.length === 1) { $('handoff').hidden = true; return; }
+  $('handoff-name').textContent = p.name;
+  $('handoff-name').style.color = p.color;
+  $('handoff-sub').textContent = `Ronda ${S.round} de ${S.rounds} · llevas ${totalScore(p.card)} puntos`;
+  $('handoff').hidden = false;
+}
+
+$('btn-handoff').addEventListener('click', () => {
+  $('handoff').hidden = true;
+  roll();
+});
+
+function renderGame() {
+  const p = current();
+  $('round-now').textContent = S.round;
+  $('round-total').textContent = S.rounds;
+  $('turn-name').innerHTML = `${esc(p.name)}${p.bot ? '<span class="tag">bot</span>' : ''}`;
+  $('turn-name').style.color = p.color;
+
+  $('scorestrip').innerHTML = S.players.map((x, i) => `
+    <span class="sp ${i === S.turn ? 'me' : ''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)} <b>${totalScore(x.card)}</b></span>`).join('');
+
+  $('tray').innerHTML = S.dice.map((v, i) => dieHTML(v, i, S.reroll.includes(i) ? 'reroll' : '')).join('');
+  $('tray').classList.toggle('locked', busy || p.bot || S.rollsUsed === 0 || S.rollsUsed >= ROLLS_PER_TURN);
+  $('roll-pips').innerHTML = Array.from({ length: ROLLS_PER_TURN }, (_, k) => `<i class="${k < S.rollsUsed ? 'used' : ''}"></i>`).join('');
+  const left = ROLLS_PER_TURN - S.rollsUsed;
+  $('tray-hint').textContent = p.bot ? 'El bot está pensando…'
+    : S.rollsUsed === 0 ? 'Tira los dados'
+      : left === 0 ? 'Elige casilla en la cartilla'
+        : `Toca los que quieras relanzar · quedan ${left}`;
+
+  renderSheet(p);
+  renderActions(p);
+}
+
+function renderSheet(p) {
+  const hasDice = S.rollsUsed > 0;
+  const cell = (c) => {
+    const used = p.card[c.id] != null;
+    const pts = used ? p.card[c.id] : hasDice ? scoreFor(c.id, S.dice) : '';
+    const cls = used ? `used ${p.card[c.id] === 0 ? 'scratched' : ''}` : hasDice ? (pts > 0 ? 'can' : 'zero') : '';
+    const picked = S.picked === c.id ? 'picked' : '';
+    const dis = used || !hasDice || busy || p.bot ? 'disabled' : '';
+    return `<button class="cell ${cls} ${picked}" data-cat="${c.id}" ${dis}><span class="nm">${c.name}<small>${c.hint}</small></span><span class="pt">${pts}</span></button>`;
+  };
+  const up = upperSum(p.card);
+  $('sheet').innerHTML = `
+    <div class="sheet-col">${CATEGORIES.filter((c) => c.group === 'num').map(cell).join('')}</div>
+    <div class="sheet-col">${CATEGORIES.filter((c) => c.group === 'combo').map(cell).join('')}</div>
+    <div class="sheet-foot"><span>Números ${up}/${UPPER_TARGET} → +${UPPER_BONUS}${up >= UPPER_TARGET ? ' ✓' : ''}</span><span>Total <b>${totalScore(p.card)}</b></span></div>`;
+}
+
+function renderActions(p) {
+  const rollBtn = $('btn-roll');
+  const nextBtn = $('btn-next');
+  const lock = busy || p.bot;
+  if (S.rollsUsed === 0) rollBtn.textContent = '🎲 Tirar';
+  else if (S.rollsUsed >= ROLLS_PER_TURN) rollBtn.textContent = 'Sin tiradas';
+  else rollBtn.textContent = S.reroll.length ? `🎲 Relanzar ${S.reroll.length}` : '🎲 Relanzar';
+  rollBtn.disabled = lock || S.rollsUsed >= ROLLS_PER_TURN || (S.rollsUsed > 0 && !S.reroll.length);
+  nextBtn.disabled = lock || !S.picked;
+  nextBtn.textContent = S.picked ? `Apuntar ${scoreFor(S.picked, S.dice)} ▸` : 'Elige casilla';
+}
+
+async function roll() {
+  const p = current();
+  if (busy || S.rollsUsed >= ROLLS_PER_TURN) return;
+  const idx = S.rollsUsed === 0 ? [...Array(DICE).keys()] : S.reroll;
+  if (!idx.length) return;
+  busy = true;
+  S.picked = null;
+  rattle();
+  // Parpadeo de caras mientras caen
+  for (let f = 0; f < 4; f += 1) {
+    idx.forEach((i) => { S.dice[i] = rollDie(); });
+    renderGame();
+    idx.forEach((i) => $('tray').children[i].classList.add('rolling'));
+    await wait(110);
+  }
+  idx.forEach((i) => { S.dice[i] = rollDie(); });
+  S.rollsUsed += 1;
+  S.reroll = [];
+  busy = false;
+  save();
+  renderGame();
+  if (!p.bot && S.rollsUsed >= ROLLS_PER_TURN) toast('Última tirada: elige casilla');
+}
+
+$('btn-roll').addEventListener('click', roll);
+
+$('tray').addEventListener('click', (e) => {
+  const d = e.target.closest('.die');
+  if (!d || busy || current().bot || S.rollsUsed === 0 || S.rollsUsed >= ROLLS_PER_TURN) return;
+  const i = +d.dataset.i;
+  S.reroll = S.reroll.includes(i) ? S.reroll.filter((x) => x !== i) : [...S.reroll, i];
+  save();
+  renderGame();
+});
+
+$('sheet').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-cat]');
+  if (!c || c.disabled) return;
+  S.picked = S.picked === c.dataset.cat ? null : c.dataset.cat;
+  save();
+  renderGame();
+});
+
+$('btn-next').addEventListener('click', () => commit());
+
+function commit() {
+  const p = current();
+  if (!S.picked || p.card[S.picked] != null) return;
+  const pts = scoreFor(S.picked, S.dice);
+  p.card[S.picked] = pts;
+  toast(`${p.name}: ${CAT_BY_ID[S.picked].name} ${pts ? `+${pts}` : 'tachado'}`);
+  S.turn += 1;
+  if (S.turn >= S.players.length) { S.turn = 0; S.round += 1; }
+  resetTurn();
+  if (S.round > S.rounds) { S.phase = 'over'; save(); showFinal(); return; }
+  save();
+  beginTurn();
+}
+
+async function playBot() {
+  const token = ++botToken;
+  const alive = () => token === botToken && S.phase === 'game';
+  await wait(700);
+  if (!alive()) return;
+  await roll();
+  while (alive() && S.rollsUsed < ROLLS_PER_TURN) {
+    await wait(750);
+    const re = chooseReroll(current().card, S.dice);
+    if (!re.length || !alive()) break;
+    S.reroll = re;
+    renderGame();
+    await wait(650);
+    if (!alive()) return;
+    await roll();
+  }
+  await wait(600);
+  if (!alive()) return;
+  S.picked = chooseCategory(current().card, S.dice);
+  renderGame();
+  await wait(1000);
+  if (alive()) commit();
+}
+
+$('btn-quit').addEventListener('click', () => {
+  if (!confirm('¿Salir de la partida? Se perderán los puntos.')) return;
+  botToken += 1;
+  busy = false;
+  S.phase = 'lobby';
+  save();
+  $('handoff').hidden = true;
+  showView('lobby');
+  renderLobby();
+});
+
+// ==================== TABLA Y FINAL ====================
+function tableHTML() {
+  const head = `<tr><th></th>${S.players.map((p) => `<th style="color:${p.color}">${esc(p.name)}</th>`).join('')}</tr>`;
+  const rows = CATEGORIES.map((c) => `<tr><td>${c.name}</td>${S.players.map((p) => {
+    const v = p.card[c.id];
+    return `<td class="${v === 0 ? 'x' : ''}">${v == null ? '·' : v === 0 ? '✕' : v}</td>`;
+  }).join('')}</tr>`).join('');
+  const bonus = `<tr><td>Bonus +${UPPER_BONUS}</td>${S.players.map((p) => `<td>${upperSum(p.card) >= UPPER_TARGET ? UPPER_BONUS : '·'}</td>`).join('')}</tr>`;
+  const tot = `<tr class="tot"><td>Total</td>${S.players.map((p) => `<td>${totalScore(p.card)}</td>`).join('')}</tr>`;
+  return head + rows + bonus + tot;
+}
+
+function openTable(final) {
+  $('table-title').textContent = final ? '🏆 Fin de la partida' : 'Puntuaciones';
+  $('score-table').innerHTML = tableHTML();
+  if (final) {
+    const ranked = [...S.players].sort((a, b) => totalScore(b.card) - totalScore(a.card));
+    const medal = ['🥇', '🥈', '🥉'];
+    $('podium').innerHTML = ranked.map((p, i) => `
+      <div class="pl"><span class="pos">${medal[i] || `${i + 1}º`}</span><span class="dot" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="pts">${totalScore(p.card)}</span></div>`).join('');
+    $('table-actions').innerHTML = `
+      <button class="btn btn-gold btn-big" data-act="again">🎲 Revancha</button>
+      <button class="btn btn-warm" data-act="lobby">Volver al lobby</button>`;
+  } else {
+    $('podium').innerHTML = '';
+    $('table-actions').innerHTML = '<button class="btn btn-warm" data-act="close">Cerrar</button>';
+  }
+  $('table-overlay').hidden = false;
+}
+
+function showFinal() {
+  renderGame();
+  openTable(true);
+}
+
+$('btn-table').addEventListener('click', () => openTable(false));
+$('table-actions').addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!act) return;
+  $('table-overlay').hidden = true;
+  if (act === 'again') startGame();
+  if (act === 'lobby') { S.phase = 'lobby'; save(); showView('lobby'); renderLobby(); }
+});
+$('table-overlay').addEventListener('click', (e) => {
+  if (e.target.id === 'table-overlay' && S.phase === 'game') $('table-overlay').hidden = true;
+});
+
+// ==================== ARRANQUE ====================
+renderLobby();
+if (S.phase === 'game') {
+  showView('game');
+  if (current().bot) { resetTurn(); beginTurn(); } else if (S.rollsUsed === 0) beginTurn(); else renderGame();
+} else if (S.phase === 'over') {
+  showView('game');
+  showFinal();
+}

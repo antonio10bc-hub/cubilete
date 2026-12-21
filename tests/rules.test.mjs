@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { scoreFor, totalScore, CATEGORIES } from '../js/rules.js';
+import { chooseCategory, chooseReroll } from '../js/bot.js';
+
+test('combos', () => {
+  assert.equal(scoreFor('full', [2, 2, 3, 3, 3]), 25);
+  assert.equal(scoreFor('full', [2, 2, 3, 3, 4]), 0);
+  assert.equal(scoreFor('escalera', [5, 3, 1, 2, 4]), 40);
+  assert.equal(scoreFor('escalera', [2, 3, 4, 5, 6]), 40);
+  assert.equal(scoreFor('escalera', [1, 2, 3, 4, 6]), 0);
+  assert.equal(scoreFor('repoker', [4, 4, 4, 4, 4]), 50);
+  assert.equal(scoreFor('poker', [4, 4, 4, 4, 1]), 16);
+  assert.equal(scoreFor('trio', [6, 6, 6, 2, 2]), 18);
+  assert.equal(scoreFor('pareja', [6, 6, 5, 5, 1]), 12);
+  assert.equal(scoreFor('doble', [6, 6, 5, 5, 1]), 22);
+  assert.equal(scoreFor('doble', [6, 1, 5, 5, 1]), 12);
+  assert.equal(scoreFor('doble', [6, 1, 5, 2, 1]), 0);
+  assert.equal(scoreFor('treses', [3, 3, 1, 3, 6]), 9);
+});
+
+test('total con bonus', () => {
+  const card = { unos: 3, doses: 6, treses: 9, cuatros: 12, cincos: 15, seises: 18, full: 25 };
+  assert.equal(totalScore(card), 63 + 25 + 35);
+  assert.equal(CATEGORIES.length, 13);
+});
+
+test('bot', () => {
+  assert.equal(chooseCategory({}, [2, 2, 3, 3, 3]), 'full');
+  assert.deepEqual(chooseReroll({}, [1, 2, 3, 4, 5]), []);
+  assert.deepEqual(chooseReroll({ escalera: 40 }, [6, 6, 2, 6, 1]).sort(), [2, 4]);
+  // Bot juega partidas enteras sin romperse
+  const card = {};
+  for (let r = 0; r < 13; r++) {
+    const d = Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 6));
+    const id = chooseCategory(card, d);
+    assert.equal(card[id], undefined);
+    card[id] = scoreFor(id, d);
+  }
+  assert.equal(Object.keys(card).length, 13);
+});
