@@ -33,7 +33,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
   const slots = () => {
     const s = size(), W = tray.clientWidth, H = tray.clientHeight;
     const x0 = (W - (5 * s + 4 * GAP)) / 2;
-    return bodies.map((_, i) => ({ x: x0 + i * (s + GAP), y: (H - s) / 2 }));
+    return bodies.map((_, i) => ({ x: x0 + i * (s + GAP), y: (H - s) / 2 + 11 })); // algo bajos: arriba va «Lanzar dados»
   };
   const draw = (b) => {
     b.el.style.transform = `translate(${b.x}px,${b.y}px) rotate(${b.a}deg)`;

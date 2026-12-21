@@ -218,7 +218,7 @@ function renderGame() {
   renderRotor();
 
   dice.setSelected(S.reroll);
-  dice.setHint(p.bot ? '' : 'Lanzar dados');
+  dice.setHint(p.bot || busy || S.rollsUsed >= ROLLS_PER_TURN ? '' : 'Lanzar dados');
   $('tray').classList.toggle('locked', busy || p.bot || S.rollsUsed === 0 || S.rollsUsed >= ROLLS_PER_TURN);
   $('roll-pips').innerHTML = Array.from({ length: ROLLS_PER_TURN }, (_, k) => `<i class="${k < S.rollsUsed ? 'used' : ''}"></i>`).join('');
   const left = ROLLS_PER_TURN - S.rollsUsed;
@@ -479,8 +479,8 @@ function ctaTargets() {
   // Casilla que más puntúa ahora mismo
   const cells = [...document.querySelectorAll('#sheet .cell:not([disabled])')];
   const best = cells.reduce((b, c) => (+c.querySelector('.pt').textContent > +(b?.querySelector('.pt').textContent ?? -1) ? c : b), null);
-  if (S.rollsUsed < ROLLS_PER_TURN) return [[$('tray'), 'cta-dice'], [best]];
-  return cells.map((c) => [c, c === best ? 'cta' : 'cta-soft']);
+  if (S.rollsUsed < ROLLS_PER_TURN) return [[$('tray'), 'cta-dice'], [$('sheet')], [best]];
+  return [[$('sheet')], ...cells.map((c) => [c, c === best ? 'cta' : 'cta-soft'])];
 }
 document.addEventListener('pointerdown', scheduleCTA, true);
 document.addEventListener('input', scheduleCTA, true);
