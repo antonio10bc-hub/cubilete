@@ -223,7 +223,7 @@ function renderRotor() {
     if (i == null) return `<div class="rs ${cls} empty-slot"></div>`;
     const x = S.players[i];
     const lbl = cls === 'prev' ? 'Ha jugado' : cls === 'next' ? 'Siguiente' : 'Turno de';
-    return `<div class="rs ${cls}"><span class="micro-label">${lbl}</span><span class="rn" style="color:${x.color}">${esc(x.name)}${cls === 'cur' && x.bot ? '<span class="tag">bot</span>' : ''}</span><span class="rp">${totalScore(x.card)} pts</span></div>`;
+    return `<div class="rs ${cls}"><span class="micro-label">${lbl}</span><span class="rn ${cls === 'cur' && x.name.length > 8 ? 'long' : ''}" style="color:${x.color}">${esc(x.name)}${cls === 'cur' && x.bot ? '<span class="tag">bot</span>' : ''}</span><span class="rp">${totalScore(x.card)} pts</span></div>`;
   };
   const prev = n > 1 && !first ? (S.turn - 1 + n) % n : null;
   const next = n > 1 ? (S.turn + 1) % n : null;
@@ -252,9 +252,10 @@ function renderSheet(p) {
     return `<button class="cell ${cls} ${picked}" data-cat="${c.id}" ${dis}><span class="nm">${c.name}<small>${c.hint}</small></span><span class="pt">${pts}</span></button>`;
   };
   const up = upperSum(p.card);
+  const half = Math.ceil(CATEGORIES.length / 2); // dos columnas iguales
   $('sheet').innerHTML = `
-    <div class="sheet-col">${CATEGORIES.filter((c) => c.group === 'num').map(cell).join('')}</div>
-    <div class="sheet-col">${CATEGORIES.filter((c) => c.group === 'combo').map(cell).join('')}</div>
+    <div class="sheet-col">${CATEGORIES.slice(0, half).map(cell).join('')}</div>
+    <div class="sheet-col">${CATEGORIES.slice(half).map(cell).join('')}</div>
     <div class="sheet-foot"><span>Números ${up}/${UPPER_TARGET} → +${UPPER_BONUS}${up >= UPPER_TARGET ? ' ✓' : ''}</span><span>Total <b>${totalScore(p.card)}</b></span></div>`;
 }
 
