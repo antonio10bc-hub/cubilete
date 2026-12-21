@@ -198,21 +198,37 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* ---------- Overlays ---------- */
 .overlay {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
+  position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px;
   background: rgba(60, 40, 20, 0.45); backdrop-filter: blur(2px);
 }
 .handoff-card { width: min(360px, 100%); text-align: center; display: flex; flex-direction: column; gap: 10px; padding: 26px 20px 20px; animation: pop 0.25s ease; }
 .handoff-name { font-family: var(--font-title); font-size: 2.4rem; margin: 0; color: var(--c-ink-soft); }
 @keyframes pop { from { transform: scale(0.9) rotate(-2deg); opacity: 0; } }
 
-.table-card { width: min(440px, 100%); max-height: 90vh; display: flex; flex-direction: column; gap: 10px; }
+/* Título y botones fijos; podio y tabla se desplazan en medio */
+.table-card { width: min(440px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.table-card > * { flex-shrink: 0; }
+.table-card > .table-body {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 10px; padding: 2px 8px 4px 4px;
+  border-block: 2px dashed #e2d2b4; scrollbar-width: thin; scrollbar-color: var(--c-edge-2) transparent;
+  /* sombra arriba/abajo solo cuando queda contenido por ver */
+  background:
+    linear-gradient(var(--c-paper) 40%, transparent) top / 100% 30px no-repeat local,
+    linear-gradient(transparent, var(--c-paper) 60%) bottom / 100% 30px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(110, 80, 40, 0.3), transparent) top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(110, 80, 40, 0.3), transparent) bottom / 100% 12px no-repeat scroll;
+}
+.table-body > * { flex-shrink: 0; }
 .table-title { font-family: var(--font-title); margin: 0; text-align: center; color: var(--c-ink-soft); }
-.table-scroll { overflow: auto; }
+.table-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--c-edge-2) transparent; }
 .score-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 .score-table th, .score-table td { padding: 4px 6px; text-align: center; border-bottom: 1px dashed #e2d2b4; white-space: nowrap; }
 .score-table th:first-child, .score-table td:first-child { text-align: left; color: var(--c-muted); }
 .score-table tr.tot td { font-family: var(--font-title); font-size: 1rem; color: var(--c-ink-soft); border-bottom: none; }
 .score-table td.x { color: var(--c-red); }
+/* Con muchos jugadores la tabla se desplaza de lado y los nombres de casilla se quedan fijos */
+.score-table th:first-child, .score-table td:first-child { position: sticky; left: 0; background: var(--c-paper); }
 .table-actions { display: grid; gap: 8px; }
 .podium { display: flex; flex-direction: column; gap: 6px; }
 .podium .pl { display: flex; align-items: center; gap: 10px; background: var(--c-paper-warm); padding: 8px 10px; border-radius: 3px; box-shadow: 1px 2px 0 var(--shadow-ink); }

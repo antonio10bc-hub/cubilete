@@ -434,6 +434,7 @@ function openTable(final) {
     $('table-actions').innerHTML = '<button class="btn btn-warm" data-act="close">Cerrar</button>';
   }
   $('table-overlay').hidden = false;
+  $('table-body').scrollTop = 0;
 }
 
 function showFinal() {
