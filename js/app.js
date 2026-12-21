@@ -41,8 +41,22 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
+// ---------- Ajustes (sonido) ----------
+const OPT_KEY = 'cubilete:opts';
+let opts = { music: true, sfx: true };
+try { opts = { ...opts, ...JSON.parse(localStorage.getItem(OPT_KEY)) }; } catch { /* por defecto */ }
+$('opt-music').checked = opts.music;
+$('opt-sfx').checked = opts.sfx;
+const saveOpts = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch { /* nada */ } };
+$('opt-music').addEventListener('change', (e) => { opts.music = e.target.checked; saveOpts(); });
+$('opt-sfx').addEventListener('change', (e) => { opts.sfx = e.target.checked; saveOpts(); if (opts.sfx) rattle(); });
+document.querySelectorAll('[data-settings]').forEach((b) => b.addEventListener('click', () => { $('settings').hidden = false; }));
+$('btn-settings-close').addEventListener('click', () => { $('settings').hidden = true; });
+$('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('settings').hidden = true; });
+
 let audio;
 function rattle() {
+  if (!opts.sfx) return;
   try {
     navigator.vibrate?.(25);
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -77,7 +91,7 @@ function renderLobby() {
         ${p.bot ? '<span class="tag">bot</span>' : ''}
         <button class="rm" type="button" data-rm="${i}" aria-label="Quitar">✕</button>
       </li>`).join('')
-    : '<li class="empty">Añade a los que vais a jugar ✍️</li>';
+    : '<li class="empty">Añade a los que vais a jugar</li>';
   $('player-count').textContent = S.players.length;
   $('rounds-value').textContent = S.rounds;
   document.querySelectorAll('[data-rounds]').forEach((b) => b.classList.toggle('on', +b.dataset.rounds === S.rounds));
@@ -183,11 +197,7 @@ function renderGame() {
   const p = current();
   $('round-now').textContent = S.round;
   $('round-total').textContent = S.rounds;
-  $('turn-name').innerHTML = `${esc(p.name)}${p.bot ? '<span class="tag">bot</span>' : ''}`;
-  $('turn-name').style.color = p.color;
-
-  $('scorestrip').innerHTML = S.players.map((x, i) => `
-    <span class="sp ${i === S.turn ? 'me' : ''}"><span class="dot" style="background:${x.color}"></span>${esc(x.name)} <b>${totalScore(x.card)}</b></span>`).join('');
+  renderRotor();
 
   $('tray').innerHTML = S.dice.map((v, i) => dieHTML(v, i, S.reroll.includes(i) ? 'reroll' : '')).join('');
   $('tray').classList.toggle('locked', busy || p.bot || S.rollsUsed === 0 || S.rollsUsed >= ROLLS_PER_TURN);
@@ -200,6 +210,33 @@ function renderGame() {
 
   renderSheet(p);
   renderActions(p);
+}
+
+// Carrusel de turnos: anterior · actual · siguiente. Rota al pasar turno.
+let lastRotorKey = '';
+function renderRotor() {
+  const n = S.players.length;
+  const first = S.round === 1 && S.turn === 0;
+  const slot = (i, cls) => {
+    if (i == null) return `<div class="rs ${cls} empty-slot"></div>`;
+    const x = S.players[i];
+    const lbl = cls === 'prev' ? 'Ha jugado' : cls === 'next' ? 'Siguiente' : 'Turno de';
+    return `<div class="rs ${cls}"><span class="micro-label">${lbl}</span><span class="rn" style="color:${x.color}">${esc(x.name)}${cls === 'cur' && x.bot ? '<span class="tag">bot</span>' : ''}</span><span class="rp">${totalScore(x.card)} pts</span></div>`;
+  };
+  const prev = n > 1 && !first ? (S.turn - 1 + n) % n : null;
+  const next = n > 1 ? (S.turn + 1) % n : null;
+  const rotor = $('rotor');
+  const html = slot(prev, 'prev') + slot(S.turn, 'cur') + slot(next, 'next');
+  if (html === rotor.dataset.html) return; // no re-crear nodos: reiniciaría la animación
+  rotor.dataset.html = html;
+  rotor.innerHTML = html;
+  const key = `${S.round}-${S.turn}`;
+  if (lastRotorKey && key !== lastRotorKey) {
+    rotor.classList.remove('spin');
+    void rotor.offsetWidth;
+    rotor.classList.add('spin');
+  }
+  lastRotorKey = key;
 }
 
 function renderSheet(p) {
@@ -223,9 +260,9 @@ function renderActions(p) {
   const rollBtn = $('btn-roll');
   const nextBtn = $('btn-next');
   const lock = busy || p.bot;
-  if (S.rollsUsed === 0) rollBtn.textContent = '🎲 Tirar';
+  if (S.rollsUsed === 0) rollBtn.textContent = 'Tirar';
   else if (S.rollsUsed >= ROLLS_PER_TURN) rollBtn.textContent = 'Sin tiradas';
-  else rollBtn.textContent = S.reroll.length ? `🎲 Relanzar ${S.reroll.length}` : '🎲 Relanzar';
+  else rollBtn.textContent = S.reroll.length ? `Relanzar ${S.reroll.length}` : 'Relanzar';
   rollBtn.disabled = lock || S.rollsUsed >= ROLLS_PER_TURN || (S.rollsUsed > 0 && !S.reroll.length);
   nextBtn.disabled = lock || !S.picked;
   nextBtn.textContent = S.picked ? `Apuntar ${scoreFor(S.picked, S.dice)} ▸` : 'Elige casilla';
@@ -348,15 +385,14 @@ function tableHTML() {
 }
 
 function openTable(final) {
-  $('table-title').textContent = final ? '🏆 Fin de la partida' : 'Puntuaciones';
+  $('table-title').textContent = final ? 'Fin de la partida' : 'Puntuaciones';
   $('score-table').innerHTML = tableHTML();
   if (final) {
     const ranked = [...S.players].sort((a, b) => totalScore(b.card) - totalScore(a.card));
-    const medal = ['🥇', '🥈', '🥉'];
-    $('podium').innerHTML = ranked.map((p, i) => `
-      <div class="pl"><span class="pos">${medal[i] || `${i + 1}º`}</span><span class="dot" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="pts">${totalScore(p.card)}</span></div>`).join('');
+        $('podium').innerHTML = ranked.map((p, i) => `
+      <div class="pl"><span class="pos">${i + 1}º</span><span class="dot" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="pts">${totalScore(p.card)}</span></div>`).join('');
     $('table-actions').innerHTML = `
-      <button class="btn btn-gold btn-big" data-act="again">🎲 Revancha</button>
+      <button class="btn btn-gold btn-big" data-act="again">Revancha</button>
       <button class="btn btn-warm" data-act="lobby">Volver al lobby</button>`;
   } else {
     $('podium').innerHTML = '';

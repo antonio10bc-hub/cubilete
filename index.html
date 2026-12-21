@@ -19,6 +19,7 @@
 
     <!-- ==================== LOBBY ==================== -->
     <section id="view-lobby" class="view view-active">
+      <button class="gear-btn lobby-gear" type="button" data-settings aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <header class="brand">
         <div class="brand-dice" aria-hidden="true"><span class="die die-sm" data-v="5"></span><span class="die die-sm" data-v="3"></span></div>
         <h1>Cubilete</h1>
@@ -35,7 +36,7 @@
           <input id="add-name" class="input" type="text" maxlength="14" placeholder="Nombre del jugador" spellcheck="false" />
           <button class="btn btn-olive" type="submit">Añadir</button>
         </form>
-        <button id="btn-add-bot" class="btn btn-warm btn-block" type="button">🤖 Añadir bot</button>
+        <button id="btn-add-bot" class="btn btn-warm btn-block" type="button">Añadir bot</button>
       </div>
 
       <div class="card rounds-card">
@@ -65,15 +66,13 @@
       <header class="topbar">
         <button id="btn-quit" class="chip-btn" type="button">✕ Salir</button>
         <span class="round-label">Ronda <strong id="round-now">1</strong>/<span id="round-total">14</span></span>
-        <button id="btn-table" class="chip-btn" type="button">📋 Tabla</button>
+        <span class="top-right">
+          <button id="btn-table" class="chip-btn" type="button">Tabla</button>
+          <button class="gear-btn" type="button" data-settings aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        </span>
       </header>
 
-      <div id="scorestrip" class="scorestrip"></div>
-
-      <div class="turn-head">
-        <span class="micro-label">Turno de</span>
-        <h2 id="turn-name" class="turn-name">Jugador</h2>
-      </div>
+      <div id="rotor" class="rotor" aria-live="polite"></div>
 
       <div class="tray-wrap">
         <div id="tray" class="tray"></div>
@@ -86,7 +85,7 @@
       <div id="sheet" class="sheet"></div>
 
       <footer class="actions">
-        <button id="btn-roll" class="btn btn-warm" type="button">🎲 Tirar</button>
+        <button id="btn-roll" class="btn btn-warm" type="button">Tirar</button>
         <button id="btn-next" class="btn btn-gold" type="button" disabled>Siguiente ▸</button>
       </footer>
     </section>
@@ -97,7 +96,7 @@
         <span class="micro-label">Pasa el móvil a</span>
         <h2 id="handoff-name" class="handoff-name"></h2>
         <p id="handoff-sub" class="muted"></p>
-        <button id="btn-handoff" class="btn btn-gold btn-big" type="button">🎲 Tirar dados</button>
+        <button id="btn-handoff" class="btn btn-gold btn-big" type="button">Tirar dados</button>
       </div>
     </div>
 
@@ -108,6 +107,16 @@
         <div id="podium" class="podium"></div>
         <div class="table-scroll"><table id="score-table" class="score-table"></table></div>
         <div id="table-actions" class="table-actions"></div>
+      </div>
+    </div>
+
+    <!-- ==================== AJUSTES ==================== -->
+    <div id="settings" class="overlay" hidden>
+      <div class="card settings-card">
+        <h2 class="table-title">Ajustes</h2>
+        <label class="toggle"><span>Música</span><input type="checkbox" id="opt-music" /><i></i></label>
+        <label class="toggle"><span>Sonidos</span><input type="checkbox" id="opt-sfx" /><i></i></label>
+        <button id="btn-settings-close" class="btn btn-warm" type="button">Cerrar</button>
       </div>
     </div>
 
