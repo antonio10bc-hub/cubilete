@@ -242,12 +242,13 @@ function renderRotor() {
     if (i == null) return `<div class="rs ${cls} empty-slot"></div>`;
     const x = S.players[i];
     const lbl = cls === 'prev' ? 'Ha jugado' : cls === 'next' ? 'Siguiente' : 'Turno de';
-    return `<div class="rs ${cls}"><span class="micro-label">${lbl}</span><span class="rn ${cls === 'cur' && x.name.length > 8 ? 'long' : ''}" style="color:${x.color}">${esc(x.name)}${cls === 'cur' && x.bot ? '<span class="tag">bot</span>' : ''}</span><span class="rp">${totalScore(x.card)} pts</span></div>`;
+    return `<div class="rs ${cls}" style="--pc:${x.color}"><span class="rl"><span>${lbl}</span><b>${totalScore(x.card)} pts</b></span><span class="rn ${x.name.length > 8 ? 'long' : ''}">${esc(x.name)}${cls === 'cur' && x.bot ? '<span class="tag">bot</span>' : ''}</span></div>`;
   };
   const prev = n > 1 && !first ? (S.turn - 1 + n) % n : null;
   const next = n > 1 ? (S.turn + 1) % n : null;
   const rotor = $('rotor');
   const html = slot(prev, 'prev') + slot(S.turn, 'cur') + slot(next, 'next');
+  rotor.classList.toggle('solo', n === 1);
   if (html === rotor.dataset.html) return; // no re-crear nodos: reiniciaría la animación
   rotor.dataset.html = html;
   rotor.innerHTML = html;
@@ -282,12 +283,13 @@ function renderActions(p) {
   const rollBtn = $('btn-roll');
   const nextBtn = $('btn-next');
   const lock = busy || p.bot;
-  if (S.rollsUsed === 0) rollBtn.textContent = 'Tirar';
-  else if (S.rollsUsed >= ROLLS_PER_TURN) rollBtn.textContent = 'Sin tiradas';
-  else rollBtn.textContent = S.reroll.length ? `Relanzar ${S.reroll.length}` : 'Relanzar';
+  rollBtn.textContent = S.rollsUsed === 0 ? 'Tirar' : `Relanzar ${S.reroll.length}`;
   rollBtn.disabled = lock || S.rollsUsed >= ROLLS_PER_TURN || (S.rollsUsed > 0 && !S.reroll.length);
   nextBtn.disabled = lock || !S.picked;
-  nextBtn.textContent = S.picked ? `Apuntar ${scoreFor(S.picked, S.dice)} ▸` : 'Elige casilla';
+  if (S.picked) nextBtn.textContent = `Apuntar ${scoreFor(S.picked, S.dice)} ▸`;
+  // Cada botón solo se ve cuando sirve; el hueco se mantiene para que nada salte
+  rollBtn.hidden = rollBtn.disabled;
+  nextBtn.hidden = nextBtn.disabled;
 }
 
 // vec: lanzamiento con tirachinas {x, y, vx, vy}; null = lanzamiento normal
