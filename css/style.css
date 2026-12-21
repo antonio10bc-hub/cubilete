@@ -379,6 +379,7 @@ input { -webkit-user-select: text; user-select: text; }
 @media (max-height: 655px) { .tray .d3-hint, .tray:not(.empty) .d3-hint { inset: 6px; padding-top: 2px; } .tray:not(.empty) .d3-hint { font-size: .95rem; } }
 
 /* Enlace al directorio de juegos, como tercera fila de Ajustes */
-.home-link { color: inherit; text-decoration: none; padding-block: 6px; }
+/* Sale a otra app: color propio para no confundirlo con un ajuste */
+.home-link { color: #fff; background: #23756b; text-decoration: none; padding-block: 6px; }
 .home-link img { display: block; margin-right: 6px; border-radius: 8px; box-shadow: 1px 2px 0 var(--shadow-ink); }
 .home-link:active { transform: translateY(1px); }
