@@ -99,12 +99,11 @@ button:disabled { opacity: .4; }
 .c2 { transform: rotateX(90deg) translateZ(calc(var(--s)/2 - 1px)); } .c5 { transform: rotateX(-90deg) translateZ(calc(var(--s)/2 - 1px)); }
 .cx { transform: translateZ(0); } .cy { transform: rotateY(90deg); } .cz { transform: rotateX(90deg); }
 .shadow8 { position: absolute; left: 8%; top: 70%; width: 90%; height: 40%; border-radius: 50%; background: rgba(0,0,0,.28); filter: blur(3px); transform: translateZ(-30px); }
-.arrow { position: absolute; height: 14px; margin-top: -7px; transform-origin: 0 50%; pointer-events: none; z-index: 5;
-  background: linear-gradient(90deg, rgba(255,243,196,.2), #ffcf6e); clip-path: polygon(0 35%, calc(100% - 18px) 35%, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, calc(100% - 18px) 65%, 0 65%); }
+.arrow { position: absolute; height: 34px; margin-top: -17px; transform-origin: 0 50%; pointer-events: none; z-index: 5; filter: drop-shadow(0 2px 0 rgba(0,0,0,.3)); }
+.arrow svg { display: block; overflow: visible; }
 .body8.hl { filter: drop-shadow(0 0 7px rgba(255,207,110,.95)) drop-shadow(0 0 2px #ffcf6e); }
 .body8.dim { opacity: .45; transition: opacity .3s; }
 .tray8 .label { z-index: 6; }
-.anchor { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 3px solid #ffcf6e; pointer-events: none; z-index: 5; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
 </style>
@@ -498,27 +497,29 @@ function physics(tray, opts) {
   }
 
   // Tirachinas
-  let start = null, arrow = null, anchor = null;
-  const MAX = 120;
+  let start = null, arrow = null;
+  const MAX = 120; // arrastre máximo que cuenta para la fuerza
   const pos = (e) => { const r = tray.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   tray.addEventListener('pointerdown', (e) => { start = pos(e); tray.setPointerCapture(e.pointerId); });
   tray.addEventListener('pointermove', (e) => {
     if (!start) return;
     const p = pos(e), dx = p.x - start.x, dy = p.y - start.y, len = Math.min(MAX, Math.hypot(dx, dy));
-    if (len < 12) { arrow?.remove(); anchor?.remove(); arrow = anchor = null; return; }
+    if (len < 12) { arrow?.remove(); arrow = null; return; }
     if (!arrow) {
-      arrow = document.createElement('div'); arrow.className = 'arrow'; anchor = document.createElement('div'); anchor.className = 'anchor';
-      tray.append(arrow, anchor);
+      arrow = document.createElement('div'); arrow.className = 'arrow';
+      tray.append(arrow);
     }
-    anchor.style.left = start.x + 'px'; anchor.style.top = start.y + 'px';
+    // Flecha corta, gruesa y redondeada: crece con la fuerza pero poco
+    const L = 34 + len * 0.42, H = 34, m = H / 2;
     arrow.style.left = start.x + 'px'; arrow.style.top = start.y + 'px';
-    arrow.style.width = (24 + len) + 'px';
+    arrow.style.width = L + 'px';
+    arrow.innerHTML = `<svg width="${L}" height="${H}"><path d="M8 ${m} H${L - 16}" stroke="#ffcf6e" stroke-width="13" stroke-linecap="round" opacity=".85"/><path d="M${L - 20} 5 L${L - 4} ${m} L${L - 20} ${H - 5} Z" fill="#ffcf6e" stroke="#ffcf6e" stroke-width="8" stroke-linejoin="round"/></svg>`;
     arrow.style.transform = `rotate(${Math.atan2(-dy, -dx)}rad)`;
   });
   const end = (e) => {
     if (!start) return;
     const p = pos(e), dx = p.x - start.x, dy = p.y - start.y, len = Math.hypot(dx, dy), st = start;
-    start = null; arrow?.remove(); anchor?.remove(); arrow = anchor = null;
+    start = null; arrow?.remove(); arrow = null;
     if (e.type === 'pointercancel') return;
     if (len < 12) {
       // Toque: lanzamiento desde abajo a la izquierda
