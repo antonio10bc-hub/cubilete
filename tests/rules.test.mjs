@@ -16,13 +16,14 @@ test('combos', () => {
   assert.equal(scoreFor('doble', [6, 6, 5, 5, 1]), 22);
   assert.equal(scoreFor('doble', [6, 1, 5, 5, 1]), 12);
   assert.equal(scoreFor('doble', [6, 1, 5, 2, 1]), 0);
+  assert.equal(scoreFor('alto', [2, 5, 1, 3, 4]), 5);
   assert.equal(scoreFor('treses', [3, 3, 1, 3, 6]), 9);
 });
 
 test('total con bonus', () => {
   const card = { unos: 3, doses: 6, treses: 9, cuatros: 12, cincos: 15, seises: 18, full: 25 };
   assert.equal(totalScore(card), 63 + 25 + 35);
-  assert.equal(CATEGORIES.length, 13);
+  assert.equal(CATEGORIES.length, 14);
 });
 
 test('bot', () => {
@@ -31,11 +32,11 @@ test('bot', () => {
   assert.deepEqual(chooseReroll({ escalera: 40 }, [6, 6, 2, 6, 1]).sort(), [2, 4]);
   // Bot juega partidas enteras sin romperse
   const card = {};
-  for (let r = 0; r < 13; r++) {
+  for (let r = 0; r < 14; r++) {
     const d = Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 6));
     const id = chooseCategory(card, d);
     assert.equal(card[id], undefined);
     card[id] = scoreFor(id, d);
   }
-  assert.equal(Object.keys(card).length, 13);
+  assert.equal(Object.keys(card).length, 14);
 });

@@ -63,6 +63,10 @@ export const CATEGORIES = [
     score: (d) => highestOfAKind(counts(d), 4) * 4,
   },
   {
+    id: 'alto', name: 'Dado más alto', hint: 'Valor del mayor', group: 'combo',
+    score: (d) => Math.max(...d),
+  },
+  {
     id: 'repoker', name: 'Repóker', hint: '5 iguales · 50', group: 'combo',
     score: (d) => (highestOfAKind(counts(d), 5) ? 50 : 0),
   },

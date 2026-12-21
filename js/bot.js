@@ -3,7 +3,7 @@ import { CATEGORIES, counts, scoreFor } from './rules.js';
 
 // Valor "real" de una casilla para el bot: los combos fijos valen más que su número
 // porque cuesta sacarlos; tachar una casilla barata (unos) duele menos que una cara.
-const WEIGHT = { unos: 0.6, doses: 0.7, treses: 0.8, pareja: 0.6, doble: 0.8 };
+const WEIGHT = { alto: 0.5, unos: 0.6, doses: 0.7, treses: 0.8, pareja: 0.6, doble: 0.8 };
 
 export function chooseCategory(card, dice) {
   let best = null;
@@ -17,7 +17,7 @@ export function chooseCategory(card, dice) {
   return best.id;
 }
 
-const SACRIFICE = { unos: 1, repoker: 2, doses: 3, poker: 6, escalera: 8, treses: 8, full: 9 };
+const SACRIFICE = { alto: 4, unos: 1, repoker: 2, doses: 3, poker: 6, escalera: 8, treses: 8, full: 9 };
 const sacrificeCost = (id) => SACRIFICE[id] ?? 12;
 
 // Devuelve los índices de los dados a relanzar ([] = plantarse)
