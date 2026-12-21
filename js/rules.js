@@ -97,3 +97,16 @@ export function rollDie(rng = Math.random) {
 }
 
 export { counts, sum };
+
+// Mejor jugada "vistosa" para destacarla en el tapete: [nombre, máscara de dados] o null
+export function bestHand(dice) {
+  const c = counts(dice);
+  const of = (n) => { for (let v = 6; v >= 1; v -= 1) if (c[v] >= n) return v; return 0; };
+  const s = [...dice].sort((a, b) => a - b).join('');
+  if (of(5)) return ['¡Repóker!', dice.map(() => true)];
+  if (of(4)) { const v = of(4); return ['¡Póker!', dice.map((x) => x === v)]; }
+  if (s === '12345' || s === '23456') return ['¡Escalera!', dice.map(() => true)];
+  if (c.includes(3) && c.includes(2)) return ['¡Full!', dice.map(() => true)];
+  if (of(3)) { const v = of(3); return ['¡Trío!', dice.map((x) => x === v)]; }
+  return null;
+}

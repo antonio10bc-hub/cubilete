@@ -1,5 +1,6 @@
-import { CATEGORIES, CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, UPPER_BONUS, UPPER_TARGET, rollDie, scoreFor, totalScore, upperSum } from './rules.js';
+import { CATEGORIES, CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, UPPER_BONUS, bestHand, UPPER_TARGET, rollDie, scoreFor, totalScore, upperSum } from './rules.js';
 import { chooseCategory, chooseReroll } from './bot.js';
+import { createDiceTray } from './dice3d.js';
 
 const SAVE_KEY = 'cubilete:v1';
 const MAX_PLAYERS = 8;
@@ -55,6 +56,21 @@ $('btn-settings-close').addEventListener('click', () => { $('settings').hidden =
 $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('settings').hidden = true; });
 
 let audio;
+function buzz(ms) { if (opts.sfx) { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } } }
+// Golpecito al chocar con el borde
+let lastTick = 0;
+function tick() {
+  if (!opts.sfx || performance.now() - lastTick < 60) return;
+  lastTick = performance.now();
+  buzz(6);
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = 'triangle'; o.frequency.value = 520 + Math.random() * 200;
+    g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.06);
+  } catch { /* sin audio */ }
+}
 function rattle() {
   if (!opts.sfx) return;
   try {
@@ -177,6 +193,7 @@ function resetTurn() {
 
 // Cada turno empieza con "pasa el móvil" (salvo bots, o si el mismo humano repite)
 function beginTurn(first = false) {
+  dice.place(S.dice);
   renderGame();
   const p = current();
   if (p.bot) { $('handoff').hidden = true; playBot(); return; }
@@ -198,15 +215,13 @@ function renderGame() {
   $('round-total').textContent = S.rounds;
   renderRotor();
 
-  const waiting = S.rollsUsed === 0 && !busy;
-  $('tray').innerHTML = waiting
-    ? `<button class="tray-launch" type="button" ${p.bot ? 'disabled' : ''}>Lanzar dados</button>`
-    : S.dice.map((v, i) => dieHTML(v, i, S.reroll.includes(i) ? 'reroll' : '')).join('');
+  dice.setSelected(S.reroll);
+  dice.setHint(p.bot ? '' : 'Lanzar dados');
   $('tray').classList.toggle('locked', busy || p.bot || S.rollsUsed === 0 || S.rollsUsed >= ROLLS_PER_TURN);
   $('roll-pips').innerHTML = Array.from({ length: ROLLS_PER_TURN }, (_, k) => `<i class="${k < S.rollsUsed ? 'used' : ''}"></i>`).join('');
   const left = ROLLS_PER_TURN - S.rollsUsed;
   $('tray-hint').textContent = p.bot ? 'El bot está pensando…'
-    : S.rollsUsed === 0 ? 'Toca el tapete para lanzar'
+    : S.rollsUsed === 0 ? 'Toca el tapete o arrastra para apuntar'
       : left === 0 ? 'Elige casilla en la cartilla'
         : `Toca los que quieras relanzar · quedan ${left}`;
 
@@ -271,40 +286,49 @@ function renderActions(p) {
   nextBtn.textContent = S.picked ? `Apuntar ${scoreFor(S.picked, S.dice)} ▸` : 'Elige casilla';
 }
 
-async function roll() {
+// vec: lanzamiento con tirachinas {x, y, vx, vy}; null = lanzamiento normal
+async function roll(vec = null) {
   const p = current();
   if (busy || S.rollsUsed >= ROLLS_PER_TURN) return;
-  const idx = S.rollsUsed === 0 ? [...Array(DICE).keys()] : S.reroll;
+  const idx = S.rollsUsed === 0 ? [...Array(DICE).keys()] : [...S.reroll].sort((a, b) => a - b);
   if (!idx.length) return;
   busy = true;
   S.picked = null;
   rattle();
-  // Parpadeo de caras mientras caen
-  for (let f = 0; f < 4; f += 1) {
-    idx.forEach((i) => { S.dice[i] = rollDie(); });
-    renderGame();
-    idx.forEach((i) => $('tray').children[i].classList.add('rolling'));
-    await wait(110);
-  }
-  idx.forEach((i) => { S.dice[i] = rollDie(); });
+  renderGame();
+  const values = idx.map(() => rollDie());
+  const after = S.dice.map((v, i) => (idx.includes(i) ? values[idx.indexOf(i)] : v));
+  await dice.launch(idx, values, vec, after);
+  S.dice = after;
   S.rollsUsed += 1;
   S.reroll = [];
   busy = false;
   save();
   renderGame();
+  const hand = bestHand(S.dice);
+  if (hand) { dice.highlight(...hand); buzz([20, 40, 20]); }
   if (!p.bot && S.rollsUsed >= ROLLS_PER_TURN) toast('Última tirada: elige casilla');
 }
 
-$('btn-roll').addEventListener('click', roll);
+$('btn-roll').addEventListener('click', () => roll());
 
-$('tray').addEventListener('click', (e) => {
-  if (e.target.closest('.tray-launch')) { if (!current().bot) roll(); return; }
-  const d = e.target.closest('.die');
-  if (!d || busy || current().bot || S.rollsUsed === 0 || S.rollsUsed >= ROLLS_PER_TURN) return;
-  const i = +d.dataset.i;
-  S.reroll = S.reroll.includes(i) ? S.reroll.filter((x) => x !== i) : [...S.reroll, i];
-  save();
-  renderGame();
+// Tapete: toque = lanzar (o marcar un dado para relanzar); mantener y arrastrar = tirachinas
+const canTouch = () => S.phase === 'game' && !busy && !current().bot && $('handoff').hidden && S.rollsUsed < ROLLS_PER_TURN;
+const dice = createDiceTray($('tray'), {
+  canTap: canTouch,
+  canAim: () => canTouch() && (S.rollsUsed === 0 || S.reroll.length > 0),
+  onDieTap: (i) => {
+    if (S.rollsUsed === 0) { roll(); return; }
+    S.reroll = S.reroll.includes(i) ? S.reroll.filter((x) => x !== i) : [...S.reroll, i];
+    dice.clearHighlight();
+    save();
+    renderGame();
+  },
+  onLaunch: (vec) => {
+    if (S.rollsUsed === 0 || S.reroll.length) roll(vec);
+    else toast('Toca los dados que quieras relanzar');
+  },
+  onBump: () => tick(),
 });
 
 $('sheet').addEventListener('click', (e) => {
@@ -426,7 +450,7 @@ $('table-overlay').addEventListener('click', (e) => {
 renderLobby();
 if (S.phase === 'game') {
   showView('game');
-  if (current().bot) { resetTurn(); beginTurn(); } else if (S.rollsUsed === 0) beginTurn(); else renderGame();
+  if (current().bot) { resetTurn(); beginTurn(); } else if (S.rollsUsed === 0) beginTurn(); else { dice.place(S.dice); renderGame(); }
 } else if (S.phase === 'over') {
   showView('game');
   showFinal();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreFor, totalScore, CATEGORIES } from '../js/rules.js';
+import { scoreFor, totalScore, CATEGORIES, bestHand } from '../js/rules.js';
 import { chooseCategory, chooseReroll } from '../js/bot.js';
 
 test('combos', () => {
@@ -39,4 +39,13 @@ test('bot', () => {
     card[id] = scoreFor(id, d);
   }
   assert.equal(Object.keys(card).length, 14);
+});
+
+test('jugada destacada', () => {
+  assert.equal(bestHand([3, 3, 3, 3, 3])[0], '¡Repóker!');
+  assert.deepEqual(bestHand([2, 6, 2, 2, 2]), ['¡Póker!', [true, false, true, true, true]]);
+  assert.equal(bestHand([4, 2, 3, 6, 5])[0], '¡Escalera!');
+  assert.equal(bestHand([5, 2, 5, 2, 5])[0], '¡Full!');
+  assert.deepEqual(bestHand([1, 4, 4, 6, 4])[1], [false, true, true, false, true]);
+  assert.equal(bestHand([1, 1, 2, 3, 6]), null);
 });
