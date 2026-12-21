@@ -314,8 +314,18 @@ async function playBot() {
   if (alive()) commit();
 }
 
+// Doble toque para salir (confirm() no funciona en todos los navegadores embebidos)
+let quitArmed = 0;
 $('btn-quit').addEventListener('click', () => {
-  if (!confirm('¿Salir de la partida? Se perderán los puntos.')) return;
+  const btn = $('btn-quit');
+  if (Date.now() - quitArmed > 2500) {
+    quitArmed = Date.now();
+    btn.textContent = '¿Seguro? Toca otra vez';
+    setTimeout(() => { btn.textContent = '✕ Salir'; }, 2500);
+    return;
+  }
+  quitArmed = 0;
+  btn.textContent = '✕ Salir';
   botToken += 1;
   busy = false;
   S.phase = 'lobby';
