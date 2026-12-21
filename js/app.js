@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // ---------- Estado (se guarda en el móvil para sobrevivir a recargas) ----------
-let S = load() || { phase: 'lobby', players: [], rounds: MAX_ROUNDS };
+let S = load() || { phase: 'lobby', players: [], rounds: 1 };
 let busy = false;      // animación o bot en marcha: no se aceptan toques
 let botToken = 0;      // invalida un bot en curso si se sale de la partida
 
