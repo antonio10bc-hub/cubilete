@@ -331,7 +331,7 @@ input { -webkit-user-select: text; user-select: text; }
   opacity: 0; transform: scale(.6) rotate(-6deg); transition: .25s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
 .d3-label.on { opacity: 1; transform: scale(1) rotate(-4deg); }
 /* Antes de la primera tirada: el tapete entero invita a lanzar */
-.d3-hint { position: absolute; inset: 12px; display: none; place-items: center; border: 3px dashed rgba(255,255,255,.55); border-radius: 8px;
+.d3-hint { position: absolute; inset: 8px; display: none; place-items: center; border: 3px dashed rgba(255,255,255,.55); border-radius: 8px;
   color: #fff; font: 700 1.5rem var(--font-title); pointer-events: none; animation: breathe 1.6s ease-in-out infinite; }
 .tray.empty .d3-hint { display: grid; }
 .d3-hint:empty { display: none !important; }
@@ -343,15 +343,15 @@ input { -webkit-user-select: text; user-select: text; }
 /* ---------- Llamadas a la acción (aparecen si no haces nada) ---------- */
 @keyframes ctaBtn { 0%, 100% { scale: 1; box-shadow: var(--shadow-paper), 0 0 0 0 rgba(255,207,110,0); } 50% { scale: 1.05; box-shadow: var(--shadow-paper), 0 0 0 6px rgba(255,207,110,.75); } }
 @keyframes ctaRing { 0%, 100% { outline-color: rgba(255,207,110,.15); } 50% { outline-color: rgba(255,207,110,.95); } }
-@keyframes ctaSoft { 50% { background: #ffe39a; } }
-@keyframes ctaCell { 0%, 100% { scale: 1; background: #fff3c4; outline-color: var(--c-gold); } 50% { scale: 1.07; background: var(--c-gold); outline-color: var(--c-red); } }
-@keyframes ctaSheet { 0%, 100% { box-shadow: var(--shadow-card), 0 0 0 2px rgba(255,190,60,.35); } 50% { box-shadow: var(--shadow-card), 0 0 0 5px #ffbe3c, 0 0 22px 6px rgba(255,190,60,.65); } }
+@keyframes ctaSoft { 50% { background: #fff3c4; } }
+@keyframes ctaCell { 0%, 100% { scale: 1; background: var(--c-paper-warm); outline-color: rgba(255,190,60,.55); } 50% { scale: 1.025; background: #ffe39a; outline-color: #ffbe3c; } }
+@keyframes ctaSheet { 0%, 100% { box-shadow: var(--shadow-card), 0 0 0 1px rgba(255,190,60,.25); } 50% { box-shadow: var(--shadow-card), 0 0 0 3px rgba(255,190,60,.7); } }
 @keyframes ctaShake { 0%, 100% { rotate: 0deg; translate: 0 0; } 25% { rotate: -2.5deg; translate: -1px 0; } 75% { rotate: 2.5deg; translate: 1px 0; } }
-@keyframes ctaHint { 50% { scale: 1.06; background: rgba(255,255,255,.16); } }
+@keyframes ctaHint { 50% { border-color: rgba(255,207,110,.95); } }
 .btn.cta, .chip-btn.cta { animation: ctaBtn 1.1s ease-in-out infinite; }
-.cell.cta { position: relative; z-index: 1; outline: 3px solid var(--c-gold); outline-offset: 1px; animation: ctaCell .9s ease-in-out infinite; }
-.sheet.cta { animation: ctaSheet 1.2s ease-in-out infinite; }
-.cell.cta-soft { animation: ctaSoft 1.2s ease-in-out infinite; }
+.cell.cta { position: relative; z-index: 1; outline: 2px solid var(--c-gold); outline-offset: 1px; animation: ctaCell 1.4s ease-in-out infinite; }
+.sheet.cta { animation: ctaSheet 1.4s ease-in-out infinite; }
+.cell.cta-soft { animation: ctaSoft 1.6s ease-in-out infinite; }
 .input.cta { border-bottom-color: var(--c-amber, #d98e16); animation: ctaSoft 1.4s ease-in-out infinite; }
 .tray.cta-throw { outline: 3px solid rgba(255,207,110,.6); outline-offset: 5px; animation: ctaRing 1.1s ease-in-out infinite; }
 .tray.cta-throw .d3-hint { animation: ctaHint 1.1s ease-in-out infinite; }
@@ -373,6 +373,7 @@ input { -webkit-user-select: text; user-select: text; }
 }
 
 /* «Lanzar dados» sigue visible con dados en la mesa: mismo cartel, en la franja de arriba */
-.tray:not(.empty) .d3-hint { display: grid; inset: 5px 14px auto; height: 28px; z-index: 6; border-width: 2px; font-size: 1.05rem; animation: none; }
+.tray:not(.empty) .d3-hint { display: grid; inset: 8px; align-content: start; padding-top: 5px; line-height: 1.1; z-index: 6; background: none; font-size: 1.05rem; animation: none; }
 .tray.cta-throw:not(.empty) .d3-hint { animation: ctaHint 1.1s ease-in-out infinite; }
 .tray:has(.d3-label.on) .d3-hint { visibility: hidden; } /* deja sitio al nombre de la jugada */
+@media (max-height: 655px) { .tray .d3-hint, .tray:not(.empty) .d3-hint { inset: 6px; padding-top: 2px; } .tray:not(.empty) .d3-hint { font-size: .95rem; } }
