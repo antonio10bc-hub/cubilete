@@ -190,7 +190,6 @@ function beginTurn(first = false) {
 
 $('btn-handoff').addEventListener('click', () => {
   $('handoff').hidden = true;
-  roll();
 });
 
 function renderGame() {
@@ -199,12 +198,15 @@ function renderGame() {
   $('round-total').textContent = S.rounds;
   renderRotor();
 
-  $('tray').innerHTML = S.dice.map((v, i) => dieHTML(v, i, S.reroll.includes(i) ? 'reroll' : '')).join('');
+  const waiting = S.rollsUsed === 0 && !busy;
+  $('tray').innerHTML = waiting
+    ? `<button class="tray-launch" type="button" ${p.bot ? 'disabled' : ''}>Lanzar dados</button>`
+    : S.dice.map((v, i) => dieHTML(v, i, S.reroll.includes(i) ? 'reroll' : '')).join('');
   $('tray').classList.toggle('locked', busy || p.bot || S.rollsUsed === 0 || S.rollsUsed >= ROLLS_PER_TURN);
   $('roll-pips').innerHTML = Array.from({ length: ROLLS_PER_TURN }, (_, k) => `<i class="${k < S.rollsUsed ? 'used' : ''}"></i>`).join('');
   const left = ROLLS_PER_TURN - S.rollsUsed;
   $('tray-hint').textContent = p.bot ? 'El bot está pensando…'
-    : S.rollsUsed === 0 ? 'Tira los dados'
+    : S.rollsUsed === 0 ? 'Toca el tapete para lanzar'
       : left === 0 ? 'Elige casilla en la cartilla'
         : `Toca los que quieras relanzar · quedan ${left}`;
 
@@ -295,6 +297,7 @@ async function roll() {
 $('btn-roll').addEventListener('click', roll);
 
 $('tray').addEventListener('click', (e) => {
+  if (e.target.closest('.tray-launch')) { if (!current().bot) roll(); return; }
   const d = e.target.closest('.die');
   if (!d || busy || current().bot || S.rollsUsed === 0 || S.rollsUsed >= ROLLS_PER_TURN) return;
   const i = +d.dataset.i;

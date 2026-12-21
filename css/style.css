@@ -282,3 +282,15 @@ input { -webkit-user-select: text; user-select: text; }
 .toggle input:checked + i::after { transform: translateX(20px); }
 .toggle input:focus-visible + i { outline: 2px solid var(--c-ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .rotor.spin .rs { animation: none; } }
+
+/* Tapete antes de la primera tirada: todo él es el botón de lanzar */
+.tray-launch {
+  width: 100%; min-height: 66px; border: 3px dashed rgba(255, 255, 255, 0.55); border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08); color: #fff; cursor: pointer;
+  font-family: var(--font-title); font-size: 1.5rem; letter-spacing: 0.02em;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+.tray-launch:active { transform: scale(0.98); }
+.tray-launch:disabled { cursor: default; animation: none; opacity: 0.7; }
+@keyframes breathe { 50% { background: rgba(255, 255, 255, 0.18); } }
+@media (prefers-reduced-motion: reduce) { .tray-launch { animation: none; } }
