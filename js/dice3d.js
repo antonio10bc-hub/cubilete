@@ -57,9 +57,17 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
   }
 
   let raf = 0;
+  let launchId = 0; // al cancelar o lanzar otra vez, lo pendiente del lanzamiento anterior ya no se aplica
+  function cancel() {
+    launchId += 1;
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
   // Lanza los dados de idx con sus valores finales. vec = {x, y, vx, vy} del tirachinas, o null (lanzamiento normal)
   function launch(idx, values, vec) {
-    cancelAnimationFrame(raf);
+    cancel();
+    const id = launchId;
     clearHighlight();
     tray.classList.remove('empty');
     const s = size(), R = s / 2, W = tray.clientWidth, H = tray.clientHeight, degPx = 180 / (Math.PI * R);
@@ -79,13 +87,12 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
     });
 
     if (reduced()) {
-      moving.forEach((b) => faceUp(b, b.v));
       place(bodies.map((b) => b.v));
       return Promise.resolve();
     }
 
     return new Promise((resolve) => {
-      let last = performance.now(), quiet = 0;
+      let last = performance.now(), quiet = 0; // quiet: tiempo parados, en pasos de 1/60 s
       const all = [...moving, ...still];
       const step = (now) => {
         const dt = Math.min(32, now - last) / 16.67;
@@ -100,7 +107,9 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
           if (b.y < 0) { b.y = 0; b.vy = -b.vy * 0.6; hit = true; }
           if (b.y > H - s) { b.y = H - s; b.vy = -b.vy * 0.6; hit = true; }
           if (hit && Math.hypot(b.vx, b.vy) > 3) onBump?.();
-          b.vx *= 0.955; b.vy *= 0.955; b.va *= 0.93;
+          // Rozamiento según el tiempo: igual a 60, 90 o 120 Hz
+          const f = Math.pow(0.955, dt);
+          b.vx *= f; b.vy *= f; b.va *= Math.pow(0.93, dt);
           if (Math.hypot(b.vx, b.vy) > 0.15) busy += 1;
         }
         // Choques: los guardados no se mueven, solo estorban
@@ -128,12 +137,13 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
           }
         }
         moving.forEach(draw);
-        quiet = busy ? 0 : quiet + 1;
+        quiet = busy ? 0 : quiet + dt;
         if (quiet < 6) { raf = requestAnimationFrame(step); return; }
         // Asentar en su cara y volver a la fila
         moving.forEach((b) => { faceUp(b, b.v); b.cube.classList.add('snap'); draw(b); });
         const dest = slots();
         setTimeout(() => {
+          if (id !== launchId) return;
           const anims = bodies.map((b, i) => {
             const fromT = b.el.style.transform;
             b.x = dest[i].x; b.y = dest[i].y; b.a = 0;
@@ -220,7 +230,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
   // Si cambia el ancho (girar el móvil), recolocar la fila
   let lastVals = null;
   new ResizeObserver(() => { if (lastVals && !raf) place(lastVals); }).observe(tray);
-  const placeAndRemember = (values) => { lastVals = values; place(values); };
+  const placeAndRemember = (values) => { cancel(); lastVals = values; place(values); };
   const launchAndRemember = (idx, values, vec, all) => {
     lastVals = null;
     return launch(idx, values, vec).then(() => { raf = 0; lastVals = all; });

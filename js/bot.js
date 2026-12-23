@@ -44,8 +44,25 @@ export function chooseReroll(card, dice) {
     }
   }
 
-  // Si no, quedarse con el valor más repetido (desempate: el más alto)
+  // Dos parejas (o un trío y algo más): guardarlas si aún sirven para full o doble pareja
+  const groups = [6, 5, 4, 3, 2, 1].filter((v) => c[v] >= 2);
+  if (groups.length === 2 && (free('full') || free('doble')) && Math.max(...c) < 4) {
+    return dice.map((d, i) => (groups.includes(d) ? -1 : i)).filter((i) => i >= 0);
+  }
+
+  // Si no, ir a por un valor: el más repetido, pero solo si queda alguna casilla donde contarlo
+  const NUMS = ['', 'unos', 'doses', 'treses', 'cuatros', 'cincos', 'seises'];
+  const ofAKind = ['trio', 'poker', 'repoker', 'pareja', 'doble', 'full'].some(free);
+  const worth = (v) => c[v] * 10 + v * 0.5 + (free(NUMS[v]) ? 6 + v * 0.5 : ofAKind && c[v] > 1 ? 0 : -12);
   let target = 6;
-  for (let v = 6; v >= 1; v -= 1) if (c[v] > c[target]) target = v;
+  for (let v = 5; v >= 1; v -= 1) if (worth(v) > worth(target)) target = v;
+  if (!free(NUMS[target]) && !ofAKind) {
+    // Solo quedan escalera o dado más alto
+    if (free('escalera')) {
+      const seen = new Set();
+      return dice.map((d, i) => (d === 1 || seen.has(d) ? i : (seen.add(d), -1))).filter((i) => i >= 0);
+    }
+    return c[6] ? [] : dice.map((_, i) => i);
+  }
   return dice.map((d, i) => (d === target ? -1 : i)).filter((i) => i >= 0);
 }

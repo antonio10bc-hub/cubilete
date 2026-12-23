@@ -59,8 +59,8 @@ export const CATEGORIES = [
     },
   },
   {
-    id: 'poker', name: 'Póker', hint: '4 iguales · suma', group: 'combo',
-    score: (d) => highestOfAKind(counts(d), 4) * 4,
+    id: 'poker', name: 'Póker', hint: '4 iguales · 35', group: 'combo',
+    score: (d) => (highestOfAKind(counts(d), 4) ? 35 : 0), // más difícil que el full (25): vale más
   },
   {
     id: 'alto', name: 'Dado más alto', hint: 'Valor del mayor', group: 'combo',
@@ -78,6 +78,8 @@ export const MAX_ROUNDS = CATEGORIES.length; // una casilla por ronda
 // Bonus de la parte de arriba (como en la cartilla clásica)
 export const UPPER_TARGET = 63;
 export const UPPER_BONUS = 35;
+// Con menos rondas que números no se pueden rellenar los seis: no hay bonus
+export const hasBonus = (rounds) => rounds >= 6;
 
 export function scoreFor(catId, dice) {
   return CAT_BY_ID[catId].score(dice);
@@ -90,6 +92,12 @@ export function upperSum(card) {
 export function totalScore(card) {
   const all = CATEGORIES.reduce((a, c) => a + (card[c.id] ?? 0), 0);
   return all + (upperSum(card) >= UPPER_TARGET ? UPPER_BONUS : 0);
+}
+
+// Clasificación, de más a menos puntos. Con los mismos puntos se comparte el puesto (1º, 1º, 3º)
+export function ranking(players) {
+  const list = players.map((player) => ({ player, pts: totalScore(player.card) })).sort((a, b) => b.pts - a.pts);
+  return list.map((x) => ({ ...x, pos: 1 + list.filter((y) => y.pts > x.pts).length }));
 }
 
 export function rollDie(rng = Math.random) {

@@ -1,4 +1,4 @@
-import { CATEGORIES, CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, UPPER_BONUS, bestHand, UPPER_TARGET, rollDie, scoreFor, totalScore, upperSum } from './rules.js';
+import { CATEGORIES, CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, UPPER_BONUS, bestHand, hasBonus, ranking, UPPER_TARGET, rollDie, scoreFor, totalScore, upperSum } from './rules.js';
 import { chooseCategory, chooseReroll } from './bot.js';
 import { createDiceTray } from './dice3d.js';
 
@@ -12,9 +12,10 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // ---------- Estado (se guarda en el móvil para sobrevivir a recargas) ----------
-let S = load() || { phase: 'lobby', players: [], rounds: 1 };
+let S = load() || { phase: 'lobby', players: [], rounds: 3 };
 let busy = false;      // animación o bot en marcha: no se aceptan toques
 let botToken = 0;      // invalida un bot en curso si se sale de la partida
+let rollToken = 0;     // lo mismo con una tirada a medias
 
 function load() {
   try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
@@ -44,12 +45,10 @@ function toast(msg) {
 
 // ---------- Ajustes (sonido) ----------
 const OPT_KEY = 'cubilete:opts';
-let opts = { music: true, sfx: true };
+let opts = { sfx: true };
 try { opts = { ...opts, ...JSON.parse(localStorage.getItem(OPT_KEY)) }; } catch { /* por defecto */ }
-$('opt-music').checked = opts.music;
 $('opt-sfx').checked = opts.sfx;
 const saveOpts = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch { /* nada */ } };
-$('opt-music').addEventListener('change', (e) => { opts.music = e.target.checked; saveOpts(); });
 $('opt-sfx').addEventListener('change', (e) => { opts.sfx = e.target.checked; saveOpts(); if (opts.sfx) rattle(); });
 document.querySelectorAll('[data-settings]').forEach((b) => b.addEventListener('click', () => { $('settings').hidden = false; }));
 $('btn-settings-close').addEventListener('click', () => { $('settings').hidden = true; });
@@ -94,7 +93,19 @@ function rattle() {
 
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('view-active', v.id === `view-${name}`));
+  keepAwake();
 }
+
+// La pantalla no se apaga durante la partida (el sistema suelta el bloqueo al salir de la app)
+let awake = null;
+async function keepAwake() {
+  const want = S.phase === 'game' && !document.hidden;
+  try {
+    if (want && (!awake || awake.released)) awake = await navigator.wakeLock?.request('screen');
+    else if (!want && awake) { const a = awake; awake = null; await a.release(); }
+  } catch { /* batería baja o navegador sin bloqueo */ }
+}
+document.addEventListener('visibilitychange', keepAwake);
 
 // ==================== LOBBY ====================
 function renderLobby() {
@@ -112,12 +123,17 @@ function renderLobby() {
   $('player-count').textContent = S.players.length;
   $('rounds-value').textContent = S.rounds;
   document.querySelectorAll('[data-rounds]').forEach((b) => b.classList.toggle('on', +b.dataset.rounds === S.rounds));
-  $('rounds-hint').textContent = S.rounds === MAX_ROUNDS ? 'cartilla completa' : `${S.rounds} de ${MAX_ROUNDS} casillas`;
+  $('rounds-hint').textContent = S.rounds === MAX_ROUNDS ? 'cartilla completa' : `${S.rounds} de ${MAX_ROUNDS} casillas${hasBonus(S.rounds) ? '' : ' · sin bonus'}`;
   const full = S.players.length >= MAX_PLAYERS;
   $('add-name').disabled = full;
   $('btn-add-bot').disabled = full;
-  $('btn-start').disabled = S.players.length === 0;
+  updateStart();
 }
+// También se puede empezar con un nombre escrito y sin añadir
+function updateStart() {
+  $('btn-start').disabled = !S.players.length && !$('add-name').value.trim();
+}
+$('add-name').addEventListener('input', updateStart);
 
 function freeColor() {
   return COLORS.find((c) => !S.players.some((p) => p.color === c)) || COLORS[S.players.length % COLORS.length];
@@ -171,11 +187,10 @@ $('rounds-chips').addEventListener('click', (e) => {
 });
 
 $('btn-start').addEventListener('click', () => {
-  if (!S.players.length) return;
   // Si estás escribiendo un nombre sin pulsar Añadir, también cuenta
   const pending = $('add-name').value.trim();
   if (pending && S.players.length < MAX_PLAYERS) { addPlayer(pending); $('add-name').value = ''; }
-  startGame();
+  if (S.players.length) startGame();
 });
 
 // ==================== PARTIDA ====================
@@ -185,21 +200,21 @@ function startGame() {
   resetTurn();
   save();
   showView('game');
-  beginTurn(true);
+  beginTurn();
 }
 
 function resetTurn() {
-  Object.assign(S, { dice: Array(DICE).fill(0), rollsUsed: 0, reroll: [], picked: null });
+  Object.assign(S, { dice: Array(DICE).fill(0), rollsUsed: 0, reroll: [], picked: null, pending: null });
 }
 
-// Cada turno empieza con "pasa el móvil" (salvo bots, o si el mismo humano repite)
-function beginTurn(first = false) {
+// Cada turno empieza con "pasa el móvil", salvo los bots y si solo juega una persona
+function beginTurn() {
   dice.place(S.dice);
   renderGame();
   const p = current();
   if (p.bot) { $('handoff').hidden = true; playBot(); return; }
   const humans = S.players.filter((x) => !x.bot).length;
-  if (!first && humans === 1 && S.players.length === 1) { $('handoff').hidden = true; return; }
+  if (humans === 1) { $('handoff').hidden = true; return; }
   $('handoff-name').textContent = p.name;
   $('handoff-name').style.color = p.color;
   $('handoff-sub').textContent = `Ronda ${S.round} de ${S.rounds} · llevas ${totalScore(p.card)} puntos`;
@@ -276,7 +291,7 @@ function renderSheet(p) {
   $('sheet').innerHTML = `
     <div class="sheet-col">${CATEGORIES.slice(0, half).map(cell).join('')}</div>
     <div class="sheet-col">${CATEGORIES.slice(half).map(cell).join('')}</div>
-    <div class="sheet-foot"><span>Números ${up}/${UPPER_TARGET} → +${UPPER_BONUS}${up >= UPPER_TARGET ? ' ✓' : ''}</span><span>Total <b>${totalScore(p.card)}</b></span></div>`;
+    <div class="sheet-foot">${hasBonus(S.rounds) ? `<span>Números ${up}/${UPPER_TARGET} → +${UPPER_BONUS}${up >= UPPER_TARGET ? ' ✓' : ''}</span>` : '<span></span>'}<span>Total <b>${totalScore(p.card)}</b></span></div>`;
 }
 
 function renderActions(p) {
@@ -304,16 +319,24 @@ async function roll(vec = null) {
   renderGame();
   const values = idx.map(() => rollDie());
   const after = S.dice.map((v, i) => (idx.includes(i) ? values[idx.indexOf(i)] : v));
+  // El resultado se guarda ya: recargar con los dados rodando no da otra tirada
+  S.pending = after;
+  save();
+  const token = ++rollToken;
   await dice.launch(idx, values, vec, after);
-  S.dice = after;
-  S.rollsUsed += 1;
-  S.reroll = [];
+  if (token !== rollToken) return; // se ha salido de la partida
+  applyPending();
   busy = false;
   save();
   renderGame();
   const hand = bestHand(S.dice);
   if (hand) { dice.highlight(...hand); buzz([20, 40, 20]); }
   if (!p.bot && S.rollsUsed >= ROLLS_PER_TURN) toast('Última tirada: elige casilla');
+}
+
+function applyPending() {
+  if (!S.pending) return;
+  Object.assign(S, { dice: S.pending, rollsUsed: S.rollsUsed + 1, reroll: [], pending: null });
 }
 
 $('btn-roll').addEventListener('click', () => roll());
@@ -366,7 +389,7 @@ async function playBot() {
   const alive = () => token === botToken && S.phase === 'game';
   await wait(700);
   if (!alive()) return;
-  await roll();
+  if (S.rollsUsed === 0) await roll(); // si se recargó a mitad de su turno, sigue con los dados que tenía
   while (alive() && S.rollsUsed < ROLLS_PER_TURN) {
     await wait(750);
     const re = chooseReroll(current().card, S.dice);
@@ -398,7 +421,10 @@ $('btn-quit').addEventListener('click', () => {
   quitArmed = 0;
   btn.textContent = '✕ Salir';
   botToken += 1;
+  rollToken += 1;
   busy = false;
+  resetTurn();
+  dice.place(S.dice);
   S.phase = 'lobby';
   save();
   $('handoff').hidden = true;
@@ -413,7 +439,7 @@ function tableHTML() {
     const v = p.card[c.id];
     return `<td class="${v === 0 ? 'x' : ''}">${v == null ? '·' : v === 0 ? '✕' : v}</td>`;
   }).join('')}</tr>`).join('');
-  const bonus = `<tr><td>Bonus +${UPPER_BONUS}</td>${S.players.map((p) => `<td>${upperSum(p.card) >= UPPER_TARGET ? UPPER_BONUS : '·'}</td>`).join('')}</tr>`;
+  const bonus = hasBonus(S.rounds) ? `<tr><td>Bonus +${UPPER_BONUS}</td>${S.players.map((p) => `<td>${upperSum(p.card) >= UPPER_TARGET ? UPPER_BONUS : '·'}</td>`).join('')}</tr>` : '';
   const tot = `<tr class="tot"><td>Total</td>${S.players.map((p) => `<td>${totalScore(p.card)}</td>`).join('')}</tr>`;
   return head + rows + bonus + tot;
 }
@@ -423,9 +449,11 @@ function openTable(final) {
   $('table-title').textContent = final ? 'Fin de la partida' : 'Puntuaciones';
   $('score-table').innerHTML = tableHTML();
   if (final) {
-    const ranked = [...S.players].sort((a, b) => totalScore(b.card) - totalScore(a.card));
-        $('podium').innerHTML = ranked.map((p, i) => `
-      <div class="pl"><span class="pos">${i + 1}º</span><span class="dot" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="pts">${totalScore(p.card)}</span></div>`).join('');
+    const ranked = ranking(S.players);
+    const winners = ranked.filter((r) => r.pos === 1);
+    if (S.players.length > 1) $('table-title').textContent = winners.length > 1 ? 'Empate' : `Gana ${winners[0].player.name}`;
+    $('podium').innerHTML = ranked.map(({ player: p, pos }) => `
+      <div class="pl ${pos === 1 ? 'first' : ''}"><span class="pos">${pos}º</span><span class="dot" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="pts">${totalScore(p.card)}</span></div>`).join('');
     $('table-actions').innerHTML = `
       <button class="btn btn-gold btn-big" data-act="again">Revancha</button>
       <button class="btn btn-warm" data-act="lobby">Volver al lobby</button>`;
@@ -438,6 +466,7 @@ function openTable(final) {
 }
 
 function showFinal() {
+  keepAwake();
   renderGame();
   openTable(true);
 }
@@ -487,9 +516,10 @@ document.addEventListener('input', scheduleCTA, true);
 
 // ==================== ARRANQUE ====================
 renderLobby();
+if (S.phase === 'game') { applyPending(); save(); } // recargó con los dados rodando
 if (S.phase === 'game') {
   showView('game');
-  if (current().bot) { resetTurn(); beginTurn(); } else if (S.rollsUsed === 0) beginTurn(); else { dice.place(S.dice); renderGame(); }
+  if (current().bot) beginTurn(); else if (S.rollsUsed === 0) beginTurn(); else { dice.place(S.dice); renderGame(); }
 } else if (S.phase === 'over') {
   showView('game');
   showFinal();
@@ -511,3 +541,6 @@ document.querySelectorAll('.home-link').forEach((link) => {
     timer = setTimeout(disarm, 3500);
   });
 });
+
+// Juego sin conexión (sw.js)
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
