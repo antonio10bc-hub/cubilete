@@ -13,7 +13,7 @@ const face = (v) => `<div class="face f${v}" data-v="${v}">${Array.from({ length
 const cubeHTML = () => `<div class="d3-shadow"></div><div class="cube">${[1, 2, 3, 4, 5, 6].map((f) => `<div class="core c${f}"></div>`).join('')}${[1, 2, 3, 4, 5, 6].map(face).join('')}</div>`;
 const near = (cur, target) => target + 360 * Math.round((cur - target) / 360);
 
-export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBump }) {
+export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBump, onSettle }) {
   const label = document.createElement('div');
   label.className = 'd3-label';
   const hint = document.createElement('div');
@@ -94,6 +94,8 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
     return new Promise((resolve) => {
       let last = performance.now(), quiet = 0; // quiet: tiempo parados, en pasos de 1/60 s
       const all = [...moving, ...still];
+      // Golpe de un dado: contra qué, con qué fuerza y a qué lado (-1 izquierda, 1 derecha)
+      const bump = (kind, force, b) => onBump?.(kind, force, ((b.x + R) / W) * 2 - 1);
       const step = (now) => {
         const dt = Math.min(32, now - last) / 16.67;
         last = now;
@@ -101,12 +103,13 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
         for (const b of moving) {
           b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
           b.rx -= b.vy * dt * degPx; b.ry += b.vx * dt * degPx; // rueda según se desplaza
+          const speed = Math.hypot(b.vx, b.vy);
           let hit = false;
           if (b.x < 0) { b.x = 0; b.vx = -b.vx * 0.6; hit = true; }
           if (b.x > W - s) { b.x = W - s; b.vx = -b.vx * 0.6; hit = true; }
           if (b.y < 0) { b.y = 0; b.vy = -b.vy * 0.6; hit = true; }
           if (b.y > H - s) { b.y = H - s; b.vy = -b.vy * 0.6; hit = true; }
-          if (hit && Math.hypot(b.vx, b.vy) > 3) onBump?.();
+          if (hit && speed > 3) bump('wall', speed, b);
           // Rozamiento según el tiempo: igual a 60, 90 o 120 Hz
           const f = Math.pow(0.955, dt);
           b.vx *= f; b.vy *= f; b.va *= Math.pow(0.93, dt);
@@ -125,6 +128,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
             a.x -= nx * over * wa; a.y -= ny * over * wa; c.x += nx * over * wc; c.y += ny * over * wc;
             const rel = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
             if (rel >= 0) continue;
+            if (rel < -1.5) bump('click', -rel, a);
             if (am && cm) {
               const imp = -rel * 0.85;
               a.vx -= nx * imp; a.vy -= ny * imp; c.vx += nx * imp; c.vy += ny * imp;
@@ -144,6 +148,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
         const dest = slots();
         setTimeout(() => {
           if (id !== launchId) return;
+          onSettle?.();
           const anims = bodies.map((b, i) => {
             const fromT = b.el.style.transform;
             b.x = dest[i].x; b.y = dest[i].y; b.a = 0;

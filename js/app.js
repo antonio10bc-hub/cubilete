@@ -1,6 +1,7 @@
 import { CATEGORIES, CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, UPPER_BONUS, bestHand, hasBonus, ranking, UPPER_TARGET, rollDie, scoreFor, totalScore, upperSum } from './rules.js';
 import { chooseCategory, chooseReroll } from './bot.js';
 import { createDiceTray } from './dice3d.js';
+import { sound } from './audio.js';
 
 const SAVE_KEY = 'cubilete:v1';
 const MAX_PLAYERS = 8;
@@ -44,55 +45,31 @@ function toast(msg) {
 }
 
 // ---------- Ajustes (sonido) ----------
-const OPT_KEY = 'cubilete:opts';
-let opts = { sfx: true };
-try { opts = { ...opts, ...JSON.parse(localStorage.getItem(OPT_KEY)) }; } catch { /* por defecto */ }
-$('opt-sfx').checked = opts.sfx;
-const saveOpts = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch { /* nada */ } };
-$('opt-sfx').addEventListener('change', (e) => { opts.sfx = e.target.checked; saveOpts(); if (opts.sfx) rattle(); });
-document.querySelectorAll('[data-settings]').forEach((b) => b.addEventListener('click', () => { $('settings').hidden = false; }));
-$('btn-settings-close').addEventListener('click', () => { $('settings').hidden = true; });
-$('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('settings').hidden = true; });
+for (const [id, isOn, set] of [['opt-music', () => sound.isMusicOn(), (on) => sound.setMusic(on)], ['opt-sfx', () => sound.isSfxOn(), (on) => sound.setSfx(on)]]) {
+  $(id).checked = isOn();
+  $(id).addEventListener('change', (e) => {
+    const on = e.target.checked;
+    if (!on) sound.playToggle(false); // antes de apagarlo, para que se oiga
+    set(on);
+    if (on) sound.playToggle(true);
+  });
+}
+// Con una ventana encima, la música se aparta
+function openSettings(open) {
+  if ($('settings').hidden === !open) return;
+  $('settings').hidden = !open;
+  if (open) sound.playModalOpen(); else sound.playModalClose();
+  sound.setMusicMuffled(open);
+}
+document.querySelectorAll('[data-settings]').forEach((b) => b.addEventListener('click', () => openSettings(true)));
+$('btn-settings-close').addEventListener('click', () => openSettings(false));
+$('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') openSettings(false); });
 
-let audio;
-function buzz(ms) { if (opts.sfx) { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } } }
-// Golpecito al chocar con el borde
-let lastTick = 0;
-function tick() {
-  if (!opts.sfx || performance.now() - lastTick < 60) return;
-  lastTick = performance.now();
-  buzz(6);
-  try {
-    audio ||= new (window.AudioContext || window.webkitAudioContext)();
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.type = 'triangle'; o.frequency.value = 520 + Math.random() * 200;
-    g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.06);
-  } catch { /* sin audio */ }
-}
-function rattle() {
-  if (!opts.sfx) return;
-  try {
-    navigator.vibrate?.(25);
-    audio ||= new (window.AudioContext || window.webkitAudioContext)();
-    const t0 = audio.currentTime;
-    for (let k = 0; k < 6; k += 1) {
-      const o = audio.createOscillator();
-      const g = audio.createGain();
-      o.type = 'square';
-      o.frequency.value = 180 + Math.random() * 500;
-      const t = t0 + k * 0.05 + Math.random() * 0.02;
-      g.gain.setValueAtTime(0.05, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-      o.connect(g).connect(audio.destination);
-      o.start(t);
-      o.stop(t + 0.05);
-    }
-  } catch { /* sin audio */ }
-}
+const syncMusic = () => sound.setMusicTrack({ lobby: 'lobby', game: 'game', over: 'final' }[S.phase]);
 
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('view-active', v.id === `view-${name}`));
+  syncMusic();
   keepAwake();
 }
 
@@ -142,6 +119,7 @@ function freeColor() {
 function addPlayer(name, bot = false) {
   if (S.players.length >= MAX_PLAYERS) return;
   S.players.push({ id: Math.random().toString(36).slice(2, 9), name, bot, color: freeColor(), card: {} });
+  sound.join(bot);
   save();
   renderLobby();
 }
@@ -165,6 +143,7 @@ $('player-list').addEventListener('click', (e) => {
   const rm = e.target.closest('[data-rm]');
   if (!rm) return;
   S.players.splice(+rm.dataset.rm, 1);
+  sound.leave();
   save();
   renderLobby();
 });
@@ -177,6 +156,7 @@ $('player-list').addEventListener('input', (e) => {
 
 function setRounds(n) {
   S.rounds = Math.max(1, Math.min(MAX_ROUNDS, n));
+  sound.rounds(S.rounds);
   save();
   renderLobby();
 }
@@ -195,6 +175,7 @@ $('btn-start').addEventListener('click', () => {
 
 // ==================== PARTIDA ====================
 function startGame() {
+  sound.start();
   S.players.forEach((p) => { p.card = {}; });
   Object.assign(S, { phase: 'game', round: 1, turn: 0 });
   resetTurn();
@@ -214,14 +195,16 @@ function beginTurn() {
   const p = current();
   if (p.bot) { $('handoff').hidden = true; playBot(); return; }
   const humans = S.players.filter((x) => !x.bot).length;
-  if (humans === 1) { $('handoff').hidden = true; return; }
+  if (humans === 1) { $('handoff').hidden = true; if (S.players.length > 1) sound.myTurn(); return; }
   $('handoff-name').textContent = p.name;
   $('handoff-name').style.color = p.color;
   $('handoff-sub').textContent = `Ronda ${S.round} de ${S.rounds} · llevas ${totalScore(p.card)} puntos`;
   $('handoff').hidden = false;
+  sound.pass();
 }
 
 $('btn-handoff').addEventListener('click', () => {
+  sound.playConfirm();
   $('handoff').hidden = true;
 });
 
@@ -315,7 +298,7 @@ async function roll(vec = null) {
   if (!idx.length) return;
   busy = true;
   S.picked = null;
-  rattle();
+  sound.roll();
   renderGame();
   const values = idx.map(() => rollDie());
   const after = S.dice.map((v, i) => (idx.includes(i) ? values[idx.indexOf(i)] : v));
@@ -330,7 +313,7 @@ async function roll(vec = null) {
   save();
   renderGame();
   const hand = bestHand(S.dice);
-  if (hand) { dice.highlight(...hand); buzz([20, 40, 20]); }
+  if (hand) { dice.highlight(...hand); sound.hand(hand[0]); }
   if (!p.bot && S.rollsUsed >= ROLLS_PER_TURN) toast('Última tirada: elige casilla');
 }
 
@@ -349,21 +332,24 @@ const dice = createDiceTray($('tray'), {
   onDieTap: (i) => {
     if (S.rollsUsed === 0) { roll(); return; }
     S.reroll = S.reroll.includes(i) ? S.reroll.filter((x) => x !== i) : [...S.reroll, i];
+    sound.dieTap(S.reroll.includes(i));
     dice.clearHighlight();
     save();
     renderGame();
   },
   onLaunch: (vec) => {
     if (S.rollsUsed === 0 || S.reroll.length) roll(vec);
-    else toast('Toca los dados que quieras relanzar');
+    else { sound.playError(); toast('Toca los dados que quieras relanzar'); }
   },
-  onBump: () => tick(),
+  onBump: (kind, force, pan) => sound.bump(kind, force, pan),
+  onSettle: () => sound.settle(),
 });
 
 $('sheet').addEventListener('click', (e) => {
   const c = e.target.closest('[data-cat]');
   if (!c || c.disabled) return;
   S.picked = S.picked === c.dataset.cat ? null : c.dataset.cat;
+  if (S.picked) sound.playOptionSelect(); else sound.playToggle(false);
   save();
   renderGame();
 });
@@ -375,6 +361,7 @@ function commit() {
   if (!S.picked || p.card[S.picked] != null) return;
   const pts = scoreFor(S.picked, S.dice);
   p.card[S.picked] = pts;
+  sound.write(pts);
   toast(`${p.name}: ${CAT_BY_ID[S.picked].name} ${pts ? `+${pts}` : 'tachado'}`);
   S.turn += 1;
   if (S.turn >= S.players.length) { S.turn = 0; S.round += 1; }
@@ -419,6 +406,7 @@ $('btn-quit').addEventListener('click', () => {
     return;
   }
   quitArmed = 0;
+  sound.playBack();
   btn.textContent = '✕ Salir';
   botToken += 1;
   rollToken += 1;
@@ -462,10 +450,12 @@ function openTable(final) {
     $('table-actions').innerHTML = '<button class="btn btn-warm" data-act="close">Cerrar</button>';
   }
   $('table-overlay').hidden = false;
+  if (final) sound.victory(); else sound.playModalOpen();
   $('table-body').scrollTop = 0;
 }
 
 function showFinal() {
+  syncMusic();
   keepAwake();
   renderGame();
   openTable(true);
@@ -476,11 +466,13 @@ $('table-actions').addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
   $('table-overlay').hidden = true;
+  if (act === 'close') sound.playModalClose();
+  if (act === 'lobby') sound.playBack();
   if (act === 'again') startGame();
   if (act === 'lobby') { S.phase = 'lobby'; save(); showView('lobby'); renderLobby(); }
 });
 $('table-overlay').addEventListener('click', (e) => {
-  if (e.target.id === 'table-overlay' && S.phase === 'game') $('table-overlay').hidden = true;
+  if (e.target.id === 'table-overlay' && S.phase === 'game') { $('table-overlay').hidden = true; sound.playModalClose(); }
 });
 
 // ==================== LLAMADAS A LA ACCIÓN ====================
@@ -516,6 +508,7 @@ document.addEventListener('input', scheduleCTA, true);
 
 // ==================== ARRANQUE ====================
 renderLobby();
+syncMusic();
 if (S.phase === 'game') { applyPending(); save(); } // recargó con los dados rodando
 if (S.phase === 'game') {
   showView('game');

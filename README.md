@@ -8,5 +8,6 @@ Póker de dados para jugar en **un solo móvil**, pasándolo de mano en mano. Si
 - Apunta la tirada en una casilla libre de tu cartilla (si no puntúa, se tacha con 0) y pasa al siguiente.
 - Cartilla: Unos…Seises (suma), Pareja, Doble pareja, Trío, Full 25, Póker 35, Escalera 40, Repóker 50, Dado más alto (su valor). Bonus +35 si los números suman ≥ 63 (solo con 6 rondas o más). Con los mismos puntos se comparte el puesto.
 - Funciona sin conexión tras abrirlo una vez (`sw.js`: al añadir un archivo, ponlo en su lista).
+- Música tranquila (lobby, partida y final) y sonidos en todo; se apagan por separado en Ajustes. `js/audio.js` decide qué suena; `js/audio-player.js` es el mismo motor que en El Caballero. Se componen en `tools/audio/` y `node tools/audio/render.mjs` genera `audio/` y `js/audio-data.js` (solo en macOS).
 
 Estático (HTML/CSS/JS sin build). Tests: `npm test`.

@@ -1,9 +1,11 @@
 // Copia para jugar sin conexión. Primero la red (así siempre se ve la última versión) y, si no hay
-// o tarda, la copia. Las fuentes no cambian: salen directamente de la copia.
-const CACHE = 'cubilete-v1';
+// o tarda, la copia. Las fuentes y el audio salen directamente de la copia: si
+// se regenera el audio, sube el número de CACHE.
+const CACHE = 'cubilete-v2';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.json',
-  'js/app.js', 'js/bot.js', 'js/dice3d.js', 'js/rules.js',
+  'js/app.js', 'js/audio.js', 'js/audio-data.js', 'js/audio-player.js', 'js/bot.js', 'js/dice3d.js', 'js/rules.js',
+  'audio/sfx.m4a', 'audio/music-lobby.m4a', 'audio/music-game.m4a', 'audio/music-final.m4a',
   'favicon.png', 'icon.svg', 'icon-192.png', 'apple-touch-icon.png', 'img/sobremesa.png',
   'fonts/fredoka-latin-600-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2', 'fonts/gochi-hand-latin-400-normal.woff2',
   'fonts/nunito-latin-700-normal.woff2', 'fonts/nunito-latin-800-normal.woff2', 'fonts/nunito-latin-900-normal.woff2',
@@ -23,7 +25,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(e.request, { ignoreSearch: true });
-    if (saved && url.pathname.startsWith('/fonts/')) return saved;
+    if (saved && /^\/(fonts|audio)\//.test(url.pathname)) return saved;
     const net = fetch(e.request).then((res) => {
       if (res.ok) cache.put(e.request.mode === 'navigate' ? './' : e.request, res.clone());
       return res;
