@@ -2,6 +2,7 @@ import { CATEGORIES, CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, UPPER_BONUS, b
 import { chooseCategory, chooseReroll } from './bot.js';
 import { createDiceTray } from './dice3d.js';
 import { sound } from './audio.js';
+import { createHelp } from './ayuda.js';
 
 const SAVE_KEY = 'cubilete:v1';
 const MAX_PLAYERS = 8;
@@ -65,6 +66,20 @@ document.querySelectorAll('[data-settings]').forEach((b) => b.addEventListener('
 $('btn-settings-close').addEventListener('click', () => openSettings(false));
 $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings') openSettings(false); });
 
+// ---------- Cómo se juega: capturas reales en img/ayuda; x, y = dónde se toca, en % ----------
+const help = createHelp($('info'), [
+  { img: 'img/ayuda/tira.webp', t: 'Tira los dados', x: 50, y: 35 },
+  { img: 'img/ayuda/relanza.webp', t: 'Repite los que quieras', x: 50, y: 37 },
+  { img: 'img/ayuda/apunta.webp', t: 'Apunta tu jugada', x: 72, y: 34 },
+  { img: 'img/ayuda/pasa.webp', t: 'Pasa el móvil', x: 50, y: 62 },
+  { img: 'img/ayuda/gana.webp', t: '¡Gana quien más sume!' },
+], {
+  onOpen() { sound.playModalOpen(); sound.setMusicMuffled(true); scheduleCTA(); },
+  onClose() { sound.playModalClose(); sound.setMusicMuffled(false); scheduleCTA(); },
+  onStep() { sound.playOptionSelect(); },
+});
+$('btn-info').addEventListener('click', () => help.open());
+
 const syncMusic = () => sound.setMusicTrack({ lobby: 'lobby', game: 'game', over: 'final' }[S.phase]);
 
 function showView(name) {
@@ -122,6 +137,7 @@ function addPlayer(name, bot = false) {
   sound.join(bot);
   save();
   renderLobby();
+  $('player-list').scrollTop = $('player-list').scrollHeight; // que se vea al que acaba de entrar
 }
 
 $('add-form').addEventListener('submit', (e) => {
@@ -489,7 +505,7 @@ function scheduleCTA() {
   ctaTimer = setTimeout(() => ctaTargets().forEach(([el, cls = 'cta']) => el?.classList.add(cls)), CTA_DELAY);
 }
 function ctaTargets() {
-  if (!$('settings').hidden) return [];
+  if (!$('settings').hidden || !$('info').hidden) return [];
   if (!$('table-overlay').hidden) return S.phase === 'over' ? [[document.querySelector('[data-act="again"]')]] : [];
   if (!$('handoff').hidden) return [[$('btn-handoff')]];
   if (S.phase === 'lobby') return S.players.length ? [[$('btn-start')]] : [[$('add-name')], [$('btn-add-bot')]];

@@ -385,3 +385,38 @@ input { -webkit-user-select: text; user-select: text; }
 .home-link:active { transform: translateY(1px); }
 
 .home-link[data-armed] { background: #b9542f; }
+
+/* ---------- Menú: solo se desplaza la lista de jugadores; rondas y Jugar, siempre a la vista ---------- */
+#view-lobby { max-height: 900px; }
+.players-card { flex: 1 1 0; min-height: 215px; display: flex; flex-direction: column; }
+.players-card > * { flex: none; }
+.players-card .player-list {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px 6px; padding: 2px 6px 8px;
+  scrollbar-width: thin; scrollbar-color: var(--c-edge-2) transparent;
+  background:
+    linear-gradient(var(--c-paper) 40%, transparent) top / 100% 30px no-repeat local,
+    linear-gradient(transparent, var(--c-paper) 60%) bottom / 100% 30px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(110, 80, 40, 0.3), transparent) top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(110, 80, 40, 0.3), transparent) bottom / 100% 12px no-repeat scroll;
+}
+.player-list > * { flex-shrink: 0; }
+.lobby-info { right: 58px; }
+@media (max-height: 655px) {
+  .brand { padding-top: 0; }
+  .brand-dice, .tagline, .rounds-card .chips { display: none; }
+  .brand h1 { font-size: 2rem; margin: 0; }
+  .rounds-card .stepper { margin-bottom: 0; }
+}
+
+/* ---------- Cómo se juega ---------- */
+.help{width:min(370px,100%,calc((100dvh - 212px)*.75 + 28px));min-width:min(270px,100%);padding:14px}.help-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}.help-track::-webkit-scrollbar{display:none}
+.help figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always}.shot{position:relative;aspect-ratio:3/4;overflow:hidden;border-radius:3px;background:var(--c-edge-1)}.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.help figcaption{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding-top:8px;font:700 23px/1.1 var(--font-title);color:var(--c-ink-soft)}.help figcaption b{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--c-red);color:#fff;font-size:19px}
+.help-dots{display:flex;justify-content:center;gap:7px;margin:4px 0 12px}.help-dots i{width:9px;height:9px;border-radius:50%;background:var(--c-edge-2)}.help-dots .on{background:var(--c-red)}
+.help-close{position:absolute;z-index:2;top:-8px;right:-6px;width:44px;height:44px;border:0;border-radius:4px;background:#fff;box-shadow:2px 3px 0 var(--shadow-ink);cursor:pointer}
+.tap{position:absolute;width:54px;height:54px;margin:-27px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.35);box-shadow:0 0 0 3px var(--c-ink);animation:tap 1.2s ease-in-out infinite}@keyframes tap{50%{transform:scale(.66);background:rgba(255,255,255,.75)}}
+@media(prefers-reduced-motion:reduce){.tap{animation:none}}
+/* ayuda con el móvil tumbado: captura a la izquierda y texto al lado */
+@media(max-height:480px) and (orientation:landscape){.help{width:min(520px,100%)}.help figure{display:flex;align-items:center;gap:18px}.shot{flex:none;height:calc(100dvh - 158px)}.shot img{width:100%}.help figcaption{flex:1;justify-content:flex-start;padding:0}.help .help-next{padding:9px}.help-dots{margin:8px 0}}
+/* tumbado o con el teclado abierto no cabe todo: Jugar se queda pegado abajo */
+@media (max-height: 480px) { #btn-start { position: sticky; bottom: 0; z-index: 3; } }

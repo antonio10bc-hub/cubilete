@@ -4,9 +4,10 @@
 const CACHE = 'cubilete-v2';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.json',
-  'js/app.js', 'js/audio.js', 'js/audio-data.js', 'js/audio-player.js', 'js/bot.js', 'js/dice3d.js', 'js/rules.js',
+  'js/app.js', 'js/audio.js', 'js/audio-data.js', 'js/audio-player.js', 'js/ayuda.js', 'js/bot.js', 'js/dice3d.js', 'js/rules.js',
   'audio/sfx.m4a', 'audio/music-lobby.m4a', 'audio/music-game.m4a', 'audio/music-final.m4a',
   'favicon.png', 'icon.svg', 'icon-192.png', 'apple-touch-icon.png', 'img/sobremesa.png',
+  'img/ayuda/tira.webp', 'img/ayuda/relanza.webp', 'img/ayuda/apunta.webp', 'img/ayuda/pasa.webp', 'img/ayuda/gana.webp',
   'fonts/fredoka-latin-600-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2', 'fonts/gochi-hand-latin-400-normal.woff2',
   'fonts/nunito-latin-700-normal.woff2', 'fonts/nunito-latin-800-normal.woff2', 'fonts/nunito-latin-900-normal.woff2',
 ];

@@ -23,6 +23,7 @@
 
     <!-- ==================== LOBBY ==================== -->
     <section id="view-lobby" class="view view-active">
+      <button class="gear-btn lobby-gear lobby-info" id="btn-info" type="button" aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button>
       <button class="gear-btn lobby-gear" type="button" data-settings aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <header class="brand">
         <div class="brand-dice" aria-hidden="true"><span class="die die-sm" data-v="5"></span><span class="die die-sm" data-v="3"></span></div>
@@ -124,6 +125,16 @@
         <label class="toggle"><span>Sonidos</span><input type="checkbox" id="opt-sfx" /><i></i></label>
         <a class="toggle home-link" href="https://sobremesa10bc.vercel.app/"><span>Volver a Sobremesa</span><img src="img/sobremesa.png" alt="" width="34" height="34" /></a>
         <button id="btn-settings-close" class="btn btn-warm" type="button">Cerrar</button>
+      </div>
+    </div>
+
+    <!-- ==================== CÓMO SE JUEGA ==================== -->
+    <div id="info" class="overlay" hidden>
+      <div class="card help" role="dialog" aria-label="Cómo se juega">
+        <button class="help-close" type="button" aria-label="Cerrar">✕</button>
+        <div class="help-track"></div>
+        <div class="help-dots" aria-hidden="true"></div>
+        <button class="btn btn-gold btn-big help-next" type="button">Siguiente</button>
       </div>
     </div>
 
