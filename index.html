@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#fbf6ea" />
+  <meta name="theme-color" content="#4a8f5b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Cubilete" />
@@ -23,47 +23,44 @@
 
     <!-- ==================== LOBBY ==================== -->
     <section id="view-lobby" class="view view-active">
-      <button class="gear-btn lobby-gear lobby-info" id="btn-info" type="button" aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button>
-      <button class="gear-btn lobby-gear" type="button" data-settings aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-      <header class="brand">
+      <header class="lobby-top">
         <div class="brand-dice" aria-hidden="true"><span class="die die-sm" data-v="5"></span><span class="die die-sm" data-v="3"></span></div>
         <h1>Cubilete</h1>
-        <p class="tagline">Póker de dados · un móvil · pasáoslo</p>
+        <button class="gear-btn" id="btn-info" type="button" aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button>
+        <button class="gear-btn" type="button" data-settings aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       </header>
 
-      <div class="card players-card">
-        <div class="card-head">
-          <span class="micro-label">Jugadores</span>
-          <span class="count"><strong id="player-count">0</strong> en la mesa</span>
+      <div class="lobby-page">
+        <div class="card players-card">
+          <div class="card-head"><span>Jugadores</span><span><b id="player-count">0</b> de 8</span></div>
+          <ul id="player-list" class="player-list"></ul>
+          <div class="lobby-acts">
+            <button id="btn-add-player" class="btn btn-olive" type="button">Añadir jugador</button>
+            <button id="btn-add-bot" class="btn btn-warm" type="button">Añadir bot</button>
+          </div>
         </div>
-        <ul id="player-list" class="player-list"></ul>
-        <form id="add-form" class="add-row" autocomplete="off">
-          <input id="add-name" class="input" type="text" maxlength="14" placeholder="Nombre del jugador" spellcheck="false" />
-          <button class="btn btn-olive" type="submit">Añadir</button>
-        </form>
-        <button id="btn-add-bot" class="btn btn-warm btn-block" type="button">Añadir bot</button>
-      </div>
 
-      <div class="card rounds-card">
-        <div class="card-head">
-          <span class="micro-label">Rondas</span>
-          <span class="count" id="rounds-hint">una casilla por ronda</span>
+        <div class="card rounds-card">
+          <div class="opt-row">
+            <span>Partida</span>
+            <div id="rounds-chips" class="chips">
+              <button class="chip" type="button" data-rounds="3">Corta</button>
+              <button class="chip" type="button" data-rounds="7">Media</button>
+              <button class="chip" type="button" data-rounds="14">Larga</button>
+            </div>
+          </div>
+          <div class="opt-row">
+            <span>Rondas</span>
+            <div class="chips">
+              <button class="chip step" type="button" data-step="-1" aria-label="Menos rondas">−</button>
+              <output id="rounds-value" class="rounds-value">3</output>
+              <button class="chip step" type="button" data-step="1" aria-label="Más rondas">+</button>
+            </div>
+          </div>
         </div>
-        <div class="stepper">
-          <button class="btn btn-warm step" type="button" data-step="-1" aria-label="Menos rondas">−</button>
-          <output id="rounds-value" class="rounds-value">3</output>
-          <button class="btn btn-warm step" type="button" data-step="1" aria-label="Más rondas">+</button>
-        </div>
-        <div id="rounds-chips" class="chips">
-          <button class="chip" type="button" data-rounds="1">1</button>
-          <button class="chip" type="button" data-rounds="3">3</button>
-          <button class="chip" type="button" data-rounds="5">5</button>
-          <button class="chip" type="button" data-rounds="14">14</button>
-        </div>
-      </div>
 
-      <button id="btn-start" class="btn btn-gold btn-big" type="button">¡A jugar!</button>
-      <p id="lobby-error" class="error" hidden></p>
+        <button id="btn-start" class="btn btn-gold btn-big" type="button">¡A jugar!</button>
+      </div>
     </section>
 
     <!-- ==================== PARTIDA ==================== -->

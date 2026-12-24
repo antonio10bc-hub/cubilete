@@ -7,7 +7,7 @@ import { createHelp } from './ayuda.js';
 const SAVE_KEY = 'cubilete:v1';
 const MAX_PLAYERS = 8;
 const COLORS = ['#e8604c', '#4c8de8', '#5bb35b', '#e8b84c', '#a66be0', '#e86fb0', '#3cb8b0', '#8a6a4e'];
-const BOT_NAMES = ['Dadobot', 'Tahúr 3000', 'La Máquina', 'Cubilete-9', 'Tita Dados', 'Señor Póker', 'Chispas', 'Robocubo'];
+const BOT_NAMES = ['Dadobot', 'Tahúr', 'Máquina', 'Cubi-9', 'Tía Seis', 'Farolero', 'Chispas', 'Robocubo']; // cortos: caben en media fila
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const $ = (id) => document.getElementById(id);
@@ -84,6 +84,7 @@ const syncMusic = () => sound.setMusicTrack({ lobby: 'lobby', game: 'game', over
 
 function showView(name) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('view-active', v.id === `view-${name}`));
+  document.querySelector('meta[name="theme-color"]').content = name === 'lobby' ? '#4a8f5b' : '#fbf6ea';
   syncMusic();
   keepAwake();
 }
@@ -105,27 +106,29 @@ function renderLobby() {
   const list = $('player-list');
   list.innerHTML = S.players.length
     ? S.players.map((p, i) => `
-      <li class="player-row">
-        <span class="dot" style="background:${p.color}"></span>
-        <input class="input" data-name="${i}" value="${esc(p.name)}" maxlength="14" spellcheck="false" ${p.bot ? 'readonly' : ''} />
-        ${p.bot ? '<span class="tag">bot</span>' : ''}
-        <button class="rm" type="button" data-rm="${i}" aria-label="Quitar">✕</button>
+      <li class="player-row" style="--c:${p.color}">
+        <input data-name="${i}" value="${esc(p.name)}" placeholder="${esc(p.name)}" maxlength="14" spellcheck="false" autocomplete="off" enterkeyhint="done" aria-label="Nombre" ${p.bot ? 'readonly tabindex="-1"' : ''} />
+        ${p.bot ? '<span class="tag">Bot</span>' : ''}
+        <button class="rm" type="button" data-rm="${i}" aria-label="Quitar a ${esc(p.name)}">✕</button>
       </li>`).join('')
     : '<li class="empty">Añade a los que vais a jugar</li>';
   $('player-count').textContent = S.players.length;
   $('rounds-value').textContent = S.rounds;
   document.querySelectorAll('[data-rounds]').forEach((b) => b.classList.toggle('on', +b.dataset.rounds === S.rounds));
-  $('rounds-hint').textContent = S.rounds === MAX_ROUNDS ? 'cartilla completa' : `${S.rounds} de ${MAX_ROUNDS} casillas${hasBonus(S.rounds) ? '' : ' · sin bonus'}`;
+  document.querySelectorAll('[data-step]').forEach((b) => { b.disabled = b.dataset.step < 0 ? S.rounds <= 1 : S.rounds >= MAX_ROUNDS; });
   const full = S.players.length >= MAX_PLAYERS;
-  $('add-name').disabled = full;
+  $('btn-add-player').disabled = full;
   $('btn-add-bot').disabled = full;
-  updateStart();
+  $('btn-start').disabled = !S.players.length;
 }
-// También se puede empezar con un nombre escrito y sin añadir
-function updateStart() {
-  $('btn-start').disabled = !S.players.length && !$('add-name').value.trim();
+
+// «Jugador N» según cuántos sois, sin repetir; vale hasta que se escribe el nombre
+const DEFAULT_NAME = /^Jugador \d+$/;
+function freeName() {
+  let n = S.players.filter((p) => !p.bot).length + 1;
+  while (S.players.some((p) => p.name === `Jugador ${n}`)) n += 1;
+  return `Jugador ${n}`;
 }
-$('add-name').addEventListener('input', updateStart);
 
 function freeColor() {
   return COLORS.find((c) => !S.players.some((p) => p.color === c)) || COLORS[S.players.length % COLORS.length];
@@ -140,13 +143,10 @@ function addPlayer(name, bot = false) {
   $('player-list').scrollTop = $('player-list').scrollHeight; // que se vea al que acaba de entrar
 }
 
-$('add-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const input = $('add-name');
-  const name = input.value.trim() || `Jugador ${S.players.filter((p) => !p.bot).length + 1}`;
-  addPlayer(name);
-  input.value = '';
-  input.focus();
+// Entra ya con el teclado abierto en su nombre; si no se escribe nada, se queda «Jugador N»
+$('btn-add-player').addEventListener('click', () => {
+  addPlayer(freeName());
+  $('player-list').querySelector('li:last-child input')?.focus();
 });
 
 $('btn-add-bot').addEventListener('click', () => {
@@ -163,12 +163,22 @@ $('player-list').addEventListener('click', (e) => {
   save();
   renderLobby();
 });
+const rowPlayer = (e) => S.players[e.target.dataset.name];
 $('player-list').addEventListener('input', (e) => {
-  const i = e.target.dataset.name;
-  if (i == null) return;
-  S.players[+i].name = e.target.value.trim() || `Jugador ${+i + 1}`;
+  const p = rowPlayer(e);
+  if (!p) return;
+  p.name = e.target.value.trim() || e.target.placeholder;
   save();
 });
+$('player-list').addEventListener('focusin', (e) => {
+  const p = rowPlayer(e);
+  if (p && DEFAULT_NAME.test(p.name)) e.target.value = '';
+});
+$('player-list').addEventListener('focusout', (e) => {
+  const p = rowPlayer(e);
+  if (p) e.target.value = p.name;
+});
+$('player-list').addEventListener('keydown', (e) => { if (e.key === 'Enter' && rowPlayer(e)) e.target.blur(); });
 
 function setRounds(n) {
   S.rounds = Math.max(1, Math.min(MAX_ROUNDS, n));
@@ -183,9 +193,6 @@ $('rounds-chips').addEventListener('click', (e) => {
 });
 
 $('btn-start').addEventListener('click', () => {
-  // Si estás escribiendo un nombre sin pulsar Añadir, también cuenta
-  const pending = $('add-name').value.trim();
-  if (pending && S.players.length < MAX_PLAYERS) { addPlayer(pending); $('add-name').value = ''; }
   if (S.players.length) startGame();
 });
 
@@ -508,7 +515,7 @@ function ctaTargets() {
   if (!$('settings').hidden || !$('info').hidden) return [];
   if (!$('table-overlay').hidden) return S.phase === 'over' ? [[document.querySelector('[data-act="again"]')]] : [];
   if (!$('handoff').hidden) return [[$('btn-handoff')]];
-  if (S.phase === 'lobby') return S.players.length ? [[$('btn-start')]] : [[$('add-name')], [$('btn-add-bot')]];
+  if (S.phase === 'lobby') return S.players.length ? [[$('btn-start')]] : [[$('btn-add-player')], [$('btn-add-bot')]];
   if (S.phase !== 'game' || busy || current().bot) return [];
   if (S.picked) return [[$('btn-next')]];
   if (S.rollsUsed === 0) return [[$('tray'), 'cta-throw']];

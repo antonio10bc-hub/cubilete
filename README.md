@@ -2,7 +2,7 @@
 
 Póker de dados para jugar en **un solo móvil**, pasándolo de mano en mano. Sin salas ni red.
 
-- Lobby: añade jugadores (y bots), elige rondas (1–14; de serie, 3).
+- Lobby: misma distribución que la sala de Pique. Añade jugadores (el nombre se escribe en su propia fila) y bots; elige partida corta, media o larga (3, 7 o 14 rondas) o el número exacto (1–14; de serie, 3).
 - Cada turno: hasta 3 tiradas. Toca el tapete para lanzar, o mantén y arrastra para apuntar como un tirachinas. Tras la primera, toca los dados que quieras relanzar.
 - Dados 3D (CSS) con física sencilla; si sale una jugada buena se destaca.
 - Apunta la tirada en una casilla libre de tu cartilla (si no puntúa, se tacha con 0) y pasa al siguiente.
