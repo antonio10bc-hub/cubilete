@@ -79,8 +79,8 @@ input { -webkit-user-select: text; user-select: text; }
 .btn-gold { background: var(--c-gold); }
 .btn-olive { background: var(--c-olive); color: var(--c-olive-ink); }
 .btn-warm { background: #fff; }
-.btn-big { width: 100%; padding: 14px; font-size: 1.15rem; transform: rotate(-1deg); }
-.btn-big:active:not(:disabled) { transform: rotate(-1deg) translateY(2px); }
+.btn-big { width: 100%; padding: 14px; font-size: 1.15rem; }
+.btn-big:active:not(:disabled) { transform: translateY(2px); }
 .chip-btn {
   border: none; border-radius: var(--r); background: #fff; padding: 6px 10px;
   font-size: 0.78rem; box-shadow: var(--shadow-paper); cursor: pointer;
