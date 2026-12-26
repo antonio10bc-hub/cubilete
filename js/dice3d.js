@@ -50,6 +50,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
     bodies.forEach((b, i) => {
       b.el.getAnimations().forEach((a) => a.cancel());
       b.cube.classList.remove('snap');
+      b.el.classList.remove('rueda');
       b.x = d[i].x; b.y = d[i].y; b.a = 0;
       if (visible) faceUp(b, values[i]);
       draw(b);
@@ -77,6 +78,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
     moving.forEach((b, k) => {
       b.el.getAnimations().forEach((a) => a.cancel());
       b.cube.classList.remove('snap');
+      b.el.classList.add('rueda'); // rodando no se ve el costado del taco
       b.v = values[k];
       b.x = Math.min(W - s, Math.max(0, from.x - R + (k - 2) * 7));
       b.y = Math.min(H - s, Math.max(0, from.y - R + (((k * 3) % 5) - 2) * 6));
@@ -145,6 +147,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
         if (quiet < 6) { raf = requestAnimationFrame(step); return; }
         // Asentar en su cara y volver a la fila
         moving.forEach((b) => { faceUp(b, b.v); b.cube.classList.add('snap'); draw(b); });
+        setTimeout(() => { if (id === launchId) moving.forEach((b) => b.el.classList.remove('rueda')); }, 300);
         const dest = slots();
         setTimeout(() => {
           if (id !== launchId) return;
