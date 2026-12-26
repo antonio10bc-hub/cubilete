@@ -4,6 +4,9 @@
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 // Giro (X, Y) que deja cada cara mirando hacia arriba (hacia la pantalla)
 const ROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+const TILT = 20; // el tapete se mira algo desde delante: bajo la cara de arriba asoma la contigua, con sus puntos
+// Hacia dónde mira cada cara en el cubo sin girar (z, hacia la pantalla; y, hacia abajo)
+const NORMAL = { 1: [0, 0, 1], 6: [0, 0, -1], 3: [1, 0, 0], 4: [-1, 0, 0], 2: [0, -1, 0], 5: [0, 1, 0] };
 const GAP = 9;
 const MAX_PULL = 120; // arrastre máximo que cuenta para la fuerza
 const TAP = 12;       // menos de esto es un toque, no un arrastre
@@ -26,7 +29,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
     el.dataset.i = i;
     el.innerHTML = cubeHTML();
     tray.append(el);
-    return { el, cube: el.querySelector('.cube'), x: 0, y: 0, a: 0, rx: 0, ry: 0, vx: 0, vy: 0, va: 0, v: 1, moving: false };
+    return { el, cube: el.querySelector('.cube'), faces: [...el.querySelectorAll('.face')], x: 0, y: 0, a: 0, rx: 0, ry: 0, vx: 0, vy: 0, va: 0, v: 1, moving: false };
   });
 
   const size = () => parseFloat(getComputedStyle(tray).getPropertyValue('--ds')) || 56;
@@ -37,7 +40,13 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
   };
   const draw = (b) => {
     b.el.style.transform = `translate(${b.x}px,${b.y}px) rotate(${b.a}deg)`;
-    b.cube.style.transform = `rotateX(${b.rx}deg) rotateY(${b.ry}deg)`;
+    b.cube.style.transform = `rotateX(${TILT}deg) rotateX(${b.rx}deg) rotateY(${b.ry}deg)`;
+    // Las caras que no miran a la pantalla quedan en sombra
+    const X = (b.rx * Math.PI) / 180, Y = (b.ry * Math.PI) / 180;
+    b.faces.forEach((f, i) => {
+      const [x, y, z] = NORMAL[i + 1], up = y * Math.sin(X) + (z * Math.cos(Y) - x * Math.sin(Y)) * Math.cos(X);
+      f.classList.toggle('lado', up < 0.6);
+    });
   };
   const faceUp = (b, v) => { b.v = v; b.rx = near(b.rx, ROT[v][0]); b.ry = near(b.ry, ROT[v][1]); };
 
@@ -50,7 +59,6 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
     bodies.forEach((b, i) => {
       b.el.getAnimations().forEach((a) => a.cancel());
       b.cube.classList.remove('snap');
-      b.el.classList.remove('rueda');
       b.x = d[i].x; b.y = d[i].y; b.a = 0;
       if (visible) faceUp(b, values[i]);
       draw(b);
@@ -78,7 +86,6 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
     moving.forEach((b, k) => {
       b.el.getAnimations().forEach((a) => a.cancel());
       b.cube.classList.remove('snap');
-      b.el.classList.add('rueda'); // rodando no se ve el costado del taco
       b.v = values[k];
       b.x = Math.min(W - s, Math.max(0, from.x - R + (k - 2) * 7));
       b.y = Math.min(H - s, Math.max(0, from.y - R + (((k * 3) % 5) - 2) * 6));
@@ -147,7 +154,6 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
         if (quiet < 6) { raf = requestAnimationFrame(step); return; }
         // Asentar en su cara y volver a la fila
         moving.forEach((b) => { faceUp(b, b.v); b.cube.classList.add('snap'); draw(b); });
-        setTimeout(() => { if (id === launchId) moving.forEach((b) => b.el.classList.remove('rueda')); }, 300);
         const dest = slots();
         setTimeout(() => {
           if (id !== launchId) return;
