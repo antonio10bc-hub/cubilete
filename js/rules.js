@@ -116,5 +116,8 @@ export function bestHand(dice) {
   if (s === '12345' || s === '23456') return ['¡Escalera!', dice.map(() => true)];
   if (c.includes(3) && c.includes(2)) return ['¡Full!', dice.map(() => true)];
   if (of(3)) { const v = of(3); return ['¡Trío!', dice.map((x) => x === v)]; }
+  const pairs = [6, 5, 4, 3, 2, 1].filter((v) => c[v] >= 2);
+  if (pairs.length >= 2) return ['¡Doble pareja!', dice.map((x) => pairs.slice(0, 2).includes(x))];
+  if (pairs.length === 1) return ['¡Pareja!', dice.map((x) => x === pairs[0])];
   return null;
 }

@@ -47,7 +47,9 @@ test('jugada destacada', () => {
   assert.equal(bestHand([4, 2, 3, 6, 5])[0], '¡Escalera!');
   assert.equal(bestHand([5, 2, 5, 2, 5])[0], '¡Full!');
   assert.deepEqual(bestHand([1, 4, 4, 6, 4])[1], [false, true, true, false, true]);
-  assert.equal(bestHand([1, 1, 2, 3, 6]), null);
+  assert.deepEqual(bestHand([1, 1, 2, 3, 6]), ['¡Pareja!', [true, true, false, false, false]]);
+  assert.deepEqual(bestHand([2, 2, 5, 5, 6]), ['¡Doble pareja!', [true, true, true, true, false]]);
+  assert.equal(bestHand([1, 2, 3, 4, 6]), null);
 });
 
 test('las jugadas difíciles valen más', () => {

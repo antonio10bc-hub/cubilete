@@ -2,7 +2,7 @@
 // y generan con tools/audio (node tools/audio/render.mjs).
 import { AudioPlayer } from './audio-player.js';
 
-const HAND_SFX = { '¡Trío!': 'trio', '¡Full!': 'full', '¡Escalera!': 'escalera', '¡Póker!': 'poker', '¡Repóker!': 'repoker' };
+const HAND_SFX = { '¡Pareja!': 'keep', '¡Doble pareja!': 'keep', '¡Trío!': 'trio', '¡Full!': 'full', '¡Escalera!': 'escalera', '¡Póker!': 'poker', '¡Repóker!': 'repoker' };
 const pick = (name, n) => `${name}${1 + Math.floor(Math.random() * n)}`;
 
 class Sound extends AudioPlayer {
@@ -37,7 +37,7 @@ class Sound extends AudioPlayer {
   hand(name) {
     const fx = HAND_SFX[name];
     if (!fx) return;
-    if (fx !== 'trio') this.duckMusic(fx === 'repoker' ? 1700 : 1000, 0.45);
+    if (!['trio', 'keep'].includes(fx)) this.duckMusic(fx === 'repoker' ? 1700 : 1000, 0.45);
     this._fx(fx);
     this.buzz([20, 40, 20]);
   }
