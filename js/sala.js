@@ -3,9 +3,11 @@ import { CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, ranking, rollDie, scoreFor
 import { chooseCategory, chooseReroll } from './bot.js';
 
 export const MIN = 2;
-export const MAX = 8;
-export const COLORS = ['#e8604c', '#4c8de8', '#5bb35b', '#e8b84c', '#a66be0', '#e86fb0', '#3cb8b0', '#8a6a4e'];
-const BOT_NAMES = ['Dadobot', 'Tahúr', 'Máquina', 'Cubi-9', 'Tía Seis', 'Farolero', 'Chispas', 'Robocubo']; // cortos: caben en media fila
+export const MAX = 20;
+export const COLORS = ['#e8604c', '#4c8de8', '#5bb35b', '#e8b84c', '#a66be0', '#e86fb0', '#3cb8b0', '#8a6a4e',
+  '#8fae1b', '#5a63d6', '#e8792b', '#2e8b57', '#c4457a', '#2f9fd0', '#a8324a', '#7d8590', '#b8860b', '#6b4bb0', '#d2691e', '#4a4550'];
+const BOT_NAMES = ['Dadobot', 'Tahúr', 'Máquina', 'Cubi-9', 'Tía Seis', 'Farolero', 'Chispas', 'Robocubo',
+  'Doña Pinta', 'Comodín', 'Trilero', 'Don Póker', 'Carambola', 'Chiripa', 'Azar', 'Fortuna', 'Cubilón', 'Escalera', 'Parejas', 'Repóker']; // cortos: caben en media fila
 
 export const freeColor = (players) => COLORS.find((c) => !players.some((p) => p.color === c)) || COLORS[players.length % COLORS.length];
 export function freeBotName(players) {

@@ -1,7 +1,7 @@
 // Copia para jugar sin conexión. Primero la red (así siempre se ve la última versión) y, si no hay
 // o tarda, la copia. Las fuentes y el audio salen directamente de la copia: si
 // se regenera el audio, sube el número de CACHE.
-const CACHE = 'cubilete-v3';
+const CACHE = 'cubilete-v4';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.json',
   'js/app.js', 'js/audio.js', 'js/audio-data.js', 'js/audio-player.js', 'js/ayuda.js', 'js/bot.js', 'js/dice3d.js', 'js/network.js', 'js/room.js', 'js/rules.js', 'js/sala.js', 'js/version.js',

@@ -1,6 +1,6 @@
 # Cubilete
 
-Póker de dados para 2 a 8 jugadores: **cada uno en su móvil**, con una sala de código de 5, o todos en **un solo móvil**, pasándolo de mano en mano.
+Póker de dados para 2 a 20 jugadores: **cada uno en su móvil**, con una sala de código de 5, o todos en **un solo móvil**, pasándolo de mano en mano.
 
 - Portada: crear sala, entrar con un código (o con un enlace `?sala=ABCDE`) o jugar en un solo móvil.
 - Sala en red: el anfitrión elige rondas, añade bots, saca a gente y empieza. Todos ven rodar los mismos dados en directo. Si el anfitrión se va, otro coge el relevo; si alguien se queda sin red o 75 s sin tocar nada, el bot juega ese turno.
