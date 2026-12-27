@@ -7,8 +7,12 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Cubilete" />
-  <title>Cubilete | Póker de dados en un móvil</title>
-  <meta name="claude:search" content="Juego de póker de dados para jugar en un solo móvil pasándolo entre jugadores. Lobby para añadir jugadores y bots y elegir rondas; cada turno tiras cinco dados hasta tres veces y apuntas la jugada en una cartilla (full, escalera, póker, repóker). Estilo cartulina sobre cuaderno, parecido a Yahtzee o Generala." />
+  <title>Cubilete | Póker de dados con amigos</title>
+  <meta name="description" content="Póker de dados con amigos: crea una sala y que cada uno tire desde su móvil, o jugad todos en uno solo. De 2 a 8 jugadores." />
+  <meta property="og:type" content="website" /><meta property="og:site_name" content="Cubilete" /><meta property="og:locale" content="es_ES" /><meta property="og:url" content="https://cubilete-gamma.vercel.app/" />
+  <meta property="og:title" content="¡Ven a jugar a Cubilete!" /><meta property="og:description" content="Póker de dados con amigos. Entra con tu móvil, sin instalar nada." />
+  <meta property="og:image" content="https://cubilete-gamma.vercel.app/img/enlace.jpg" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="Tres dados y el nombre del juego, Cubilete" /><meta name="twitter:card" content="summary_large_image" />
+  <meta name="claude:search" content="Juego de póker de dados para jugar con amigos, cada uno en su móvil con un código de sala, o en un solo móvil pasándolo. Bots y rondas a elegir; cada turno tiras cinco dados hasta tres veces y apuntas la jugada en una cartilla (full, escalera, póker, repóker). Estilo cartulina sobre cuaderno, parecido a Yahtzee o Generala." />
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
@@ -21,12 +25,36 @@
 <body>
   <div id="app" class="app">
 
-    <!-- ==================== LOBBY ==================== -->
-    <section id="view-lobby" class="view view-active">
-      <header class="lobby-top">
-        <div class="brand-dice" aria-hidden="true"><span class="die die-sm" data-v="5"></span><span class="die die-sm" data-v="3"></span></div>
+    <!-- ==================== PORTADA ==================== -->
+    <section id="view-home" class="view felt view-active">
+      <div class="home-gears"><button class="gear-btn" type="button" data-info aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button><button class="gear-btn" type="button" data-settings aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+      <header class="home-brand">
+        <div class="brand-dice" aria-hidden="true"><span class="die die-sm" data-v="5"></span><span class="die die-sm" data-v="1"></span><span class="die die-sm" data-v="3"></span></div>
         <h1>Cubilete</h1>
-        <button class="gear-btn" id="btn-info" type="button" aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button>
+        <p>Tres tiradas. Una casilla. Cero excusas.</p>
+      </header>
+      <div class="home-page">
+        <div class="card">
+          <label class="card-head" for="home-name" id="home-name-label">Escribe tu nombre</label>
+          <input id="home-name" class="input" maxlength="14" placeholder="Jugador" autocomplete="off" spellcheck="false" enterkeyhint="done" />
+          <button id="btn-create" class="btn btn-gold btn-big" type="button">Crear sala</button>
+        </div>
+        <button id="btn-own" class="link" type="button" hidden>Prefiero crear otra sala</button>
+        <form id="join-form" class="card">
+          <label class="card-head" for="join-code">¿Te han pasado un código?</label>
+          <div class="join-row"><input id="join-code" class="input code" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" /><button class="btn btn-olive">Entrar</button></div>
+        </form>
+        <button id="btn-local" class="btn btn-warm" type="button">Jugar en un solo móvil</button>
+      </div>
+    </section>
+
+    <!-- ==================== SALA (en red o en un solo móvil) ==================== -->
+    <section id="view-lobby" class="view felt">
+      <header class="lobby-top">
+        <button id="btn-code" class="code-btn" type="button" aria-label="Código de la sala: toca para invitar" hidden><small>Código</small><b id="room-code"></b></button>
+        <button id="btn-home" class="gear-btn" type="button" aria-label="Volver a la portada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h1>Cubilete</h1>
+        <button class="gear-btn" type="button" data-info aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button>
         <button class="gear-btn" type="button" data-settings aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       </header>
 
@@ -36,6 +64,7 @@
           <ul id="player-list" class="player-list"></ul>
           <div class="lobby-acts">
             <button id="btn-add-player" class="btn btn-olive" type="button">Añadir jugador</button>
+            <button id="btn-invite" class="btn btn-olive" type="button" hidden>Invitar</button>
             <button id="btn-add-bot" class="btn btn-warm" type="button">Añadir bot</button>
           </div>
         </div>
@@ -60,6 +89,7 @@
         </div>
 
         <button id="btn-start" class="btn btn-gold btn-big" type="button">¡A jugar!</button>
+        <p id="net-status" class="net-status" role="status"></p>
       </div>
     </section>
 
@@ -116,11 +146,21 @@
 
     <!-- ==================== AJUSTES ==================== -->
     <div id="settings" class="overlay" hidden>
-      <div class="card settings-card">
+      <div class="card settings-card" role="dialog" aria-label="Ajustes">
+       <div class="settings-in">
         <h2 class="table-title">Ajustes</h2>
         <label class="toggle"><span>Música</span><input type="checkbox" id="opt-music" /><i></i></label>
         <label class="toggle"><span>Sonidos</span><input type="checkbox" id="opt-sfx" /><i></i></label>
+        <div id="set-room" class="set-room" hidden>
+          <h2 class="table-title">Jugadores</h2>
+          <ul id="set-players"></ul>
+          <h2 class="table-title">Invitar</h2>
+          <div class="qr"><div id="set-qr"></div><small>Que lo escaneen con la cámara, o que escriban el código <b id="set-code"></b></small><button id="btn-copy" class="btn btn-olive" type="button">Copiar enlace</button></div>
+          <button id="btn-end" class="btn btn-warm" type="button">Terminar la partida</button>
+        </div>
+        <button id="btn-leave" class="btn btn-warm" type="button" hidden>Salir de la sala</button>
         <a class="toggle home-link" href="https://sobremesa10bc.vercel.app/"><span>Volver a Sobremesa</span><img src="img/sobremesa.png" alt="" width="34" height="34" /></a>
+       </div>
         <button id="btn-settings-close" class="btn btn-warm" type="button">Cerrar</button>
       </div>
     </div>

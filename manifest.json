@@ -1,7 +1,7 @@
 {
   "name": "Cubilete",
   "short_name": "Cubilete",
-  "description": "Póker de dados en un solo móvil",
+  "description": "Póker de dados con amigos",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

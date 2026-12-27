@@ -242,7 +242,9 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .gear-btn svg { width: 20px; height: 20px; }
 .gear-btn:active { transform: translateY(1px); }
-.settings-card { width: min(320px, 100%); display: flex; flex-direction: column; gap: 12px; }
+.settings-card { width: min(340px, 100%); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); display: flex; flex-direction: column; gap: 12px; }
+.settings-in { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; margin: 0 -6px; padding: 2px 6px 6px; scrollbar-width: thin; scrollbar-color: var(--c-edge-2) transparent; }
+.settings-in > *, .settings-card > .btn { flex-shrink: 0; }
 .toggle { display: flex; justify-content: space-between; align-items: center; background: var(--c-paper-warm); padding: 10px 12px; border-radius: 3px; box-shadow: 1px 2px 0 var(--shadow-ink); cursor: pointer; }
 .toggle input { position: absolute; opacity: 0; pointer-events: none; }
 .toggle i { width: 46px; height: 26px; border-radius: 999px; background: #d8c8ab; position: relative; transition: background 0.15s; }
@@ -349,7 +351,7 @@ input { -webkit-user-select: text; user-select: text; }
 /* ---------- Menú: calcado de la sala de Pique ----------
    Cabecera baja sobre el tapete y, debajo, el cuaderno. La tarjeta de jugadores ocupa lo que sobra
    y solo se desplaza su lista; partida y Jugar, siempre a la vista. */
-#view-lobby {
+.felt {
   position: fixed; inset: 0; gap: 0; padding: 0; align-items: center;
   background: radial-gradient(ellipse at 50% 0, #4a8f5b, #2b5a37 75%);
 }
@@ -429,7 +431,7 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* pantallas grandes: el cuaderno no se estira de más */
 @media (min-width: 520px) and (min-height: 481px) {
-  #view-lobby { justify-content: center; }
+  .felt { justify-content: center; }
   .lobby-page { max-height: 720px; margin-bottom: 24px; }
 }
 /* móviles bajitos: los 8 jugadores a la vista */
@@ -488,3 +490,58 @@ input { -webkit-user-select: text; user-select: text; }
 .tray-wrap::before { content: ""; position: absolute; left: -2px; right: -2px; top: calc(var(--alto) - 10px); height: 26px; border-radius: 0 0 10px 10px; background: linear-gradient(transparent 12px, #5a2f1a55 12px, transparent 17px), var(--onda) 0 100% / 17px 13px; border-bottom: 2px solid #f0d2a2; box-shadow: 3px 7px 0 var(--shadow-ink); pointer-events: none; } /* canto ondulado del tapete, por fuera */
 @media (max-height: 700px) { .tray-wrap { --alto: 116px; } }
 @media (max-height: 655px) { .tray-wrap { --alto: 100px; } }
+
+/* ---------- Portada, como la de Pique ---------- */
+.home-gears { position: absolute; z-index: 1; top: calc(14px + env(safe-area-inset-top)); left: 50%; width: min(480px, 100%); padding: 0 16px; transform: translateX(-50%); display: flex; justify-content: flex-end; gap: 10px; }
+.home-gears .gear-btn { width: 44px; height: 44px; }
+.home-gears .gear-btn svg { width: 25px; height: 25px; }
+.home-brand { flex: 1 0 auto !important; min-height: 230px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: calc(60px + env(safe-area-inset-top)) 16px 24px; color: #fff; }
+.home-brand h1 { margin: 0; font: 700 min(92px, 20.5vw)/0.9 var(--font-title); paint-order: stroke fill; -webkit-text-stroke: 12px var(--c-ink-soft); filter: drop-shadow(0 6px 0 var(--c-ink-soft)); }
+.home-brand p { margin: 24px 0 0; text-wrap: balance; font: 400 24px/1.05 var(--font-hand); paint-order: stroke fill; -webkit-text-stroke: 5px var(--c-ink-soft); }
+.home-brand .brand-dice { gap: 10px; margin-bottom: 18px; }
+.home-brand .brand-dice .die { --s: 46px; }
+.home-brand .brand-dice .die:nth-child(2) { transform: translateY(-8px) rotate(4deg); }
+.home-page {
+  width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 18px; padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+  background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(120, 160, 200, 0.22) 27px 28px), var(--c-notebook);
+  box-shadow: 0 -6px 0 var(--shadow-ink);
+}
+.home-page .btn { min-height: 44px; font-size: 17px; }
+.home-page .btn-big { margin-top: 16px; font-size: 21px; }
+.input { width: 100%; min-width: 0; padding: 8px 4px; border: 0; border-bottom: 3px dashed #c9a777; border-radius: 0; background: none; outline: 0; font-size: 19px; font-weight: 800; }
+.input:focus { border-color: var(--c-red); }
+.input::placeholder { color: #a98d6f; opacity: 1; }
+.input.code { font: 700 24px var(--font-title); letter-spacing: 0.12em; }
+.join-row { display: flex; align-items: center; gap: 12px; }
+.link { min-height: 44px; border: 0; background: none; color: var(--c-muted); text-decoration: underline; cursor: pointer; align-self: center; }
+.invited :is(#join-form, #btn-local) { display: none; }
+.home-page :is(.btn, .link):focus-visible, .home-gears .gear-btn:focus-visible, .code-btn:focus-visible { outline: 3px solid var(--c-red); outline-offset: 2px; }
+@media (min-width: 520px) and (min-height: 481px) { .home-brand { flex: none !important; } .home-page { margin-bottom: 24px; } }
+@media (max-height: 640px) { .home-brand { min-height: 0; padding-bottom: 18px; } .home-brand .brand-dice { display: none; } .home-page { gap: 15px; } }
+@media (max-height: 480px) and (orientation: landscape) { .home-brand { padding-top: 16px; } .home-brand h1 { font-size: 56px; } .home-brand p { margin-top: 14px; } }
+
+/* ---------- Sala ---------- */
+.code-btn { flex: none; height: 44px; padding: 4px 10px; border: 0; border-radius: var(--r); background: #fff; box-shadow: var(--shadow-paper); cursor: pointer; text-align: left; line-height: 1; }
+.code-btn small { display: block; margin-bottom: 2px; font-size: 11px; color: var(--c-muted); }
+.code-btn b { font: 700 19px/1 var(--font-title); letter-spacing: 0.05em; color: var(--c-ink-soft); }
+.lobby-top:has(.code-btn:not([hidden])) h1 { font-size: min(32px, 7.6vw); }
+.net-status { margin: -8px 0 0; text-align: center; font-size: 14px; color: var(--c-muted); }
+.net-status:empty { display: none; }
+.player-row.mine input { text-decoration: underline dashed 1.5px; text-underline-offset: 4px; }
+.off { opacity: 0.45; }
+.wins { flex: none; display: inline-flex; align-items: center; gap: 3px; font: 700 14px/1 var(--font-title); }
+.wins svg { width: 16px; }
+.set-room { display: flex; flex-direction: column; gap: 12px; }
+.set-room h2 { margin-top: 8px; }
+#set-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+#set-players li { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 8px 4px 12px; border-radius: 3px; background: color-mix(in srgb, var(--c) 76%, #fff); color: #2a1c12; box-shadow: 1px 2px 0 var(--shadow-ink); }
+#set-players span { flex: 1; min-width: 0; line-height: 1.2; }
+#set-players b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#set-players small { font-size: 12px; }
+#set-players .btn { padding: 6px 10px; }
+.qr { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.qr svg { display: block; width: min(56vw, 200px); height: auto; padding: 6px; background: #fff; border-radius: 3px; box-shadow: 2px 3px 0 var(--shadow-ink); }
+.qr .btn { width: 100%; }
+[data-sure] { background: var(--c-red) !important; color: #fff !important; }
+.wait-host { margin: 0; text-align: center; font-size: 0.95rem; }
+@media (max-width: 350px) { .lobby-top:has(.code-btn:not([hidden])) { gap: 7px; padding-inline: 12px; } .lobby-top:has(.code-btn:not([hidden])) h1 { font-size: 20px; -webkit-text-stroke-width: 6px; } }
