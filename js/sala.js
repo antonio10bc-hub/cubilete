@@ -1,11 +1,15 @@
 // Reglas de la sala en red, sin DOM ni red. Las aplica el anfitrión; quien tira las adelanta en su móvil para no esperar.
 import { CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, ranking, rollDie, scoreFor, totalScore } from './rules.js';
 import { chooseCategory, chooseReroll } from './bot.js';
+import { ponAspecto, sanoAspecto } from './aspecto.js';
 
 export const MIN = 2;
 export const MAX = 20;
 export const COLORS = ['#e8604c', '#4c8de8', '#5bb35b', '#e8b84c', '#a66be0', '#e86fb0', '#3cb8b0', '#8a6a4e',
   '#8fae1b', '#5a63d6', '#e8792b', '#2e8b57', '#c4457a', '#2f9fd0', '#a8324a', '#7d8590', '#b8860b', '#6b4bb0', '#d2691e', '#4a4550'];
+export const TINTES = ['Rojo', 'Azul', 'Verde', 'Amarillo', 'Morado', 'Rosa', 'Turquesa', 'Marrón', 'Lima', 'Añil', 'Naranja', 'Esmeralda',
+  'Frambuesa', 'Celeste', 'Granate', 'Gris', 'Mostaza', 'Violeta', 'Teja', 'Pizarra']; // cómo se llama cada color
+export const CARAS = 4; // caritas de caras.js
 const BOT_NAMES = ['Dadobot', 'Tahúr', 'Máquina', 'Cubi-9', 'Tía Seis', 'Farolero', 'Chispas', 'Robocubo',
   'Doña Pinta', 'Comodín', 'Trilero', 'Don Póker', 'Carambola', 'Chiripa', 'Azar', 'Fortuna', 'Cubilón', 'Escalera', 'Parejas', 'Repóker']; // cortos: caben en media fila
 
@@ -26,12 +30,19 @@ export const newRoom = () => ({ phase: 'lobby', rounds: 3, players: [], game: 0,
 export const current = (room) => room.players[room.turn];
 export const seated = (room) => room.players.filter((p) => p.on || p.bot);
 
-export function join(room, id, name, bot = false) {
+// El aspecto de alguien: el color solo si está libre; lo que no valga se ignora
+export function viste(room, p, a) {
+  if (!a || typeof a !== 'object') return;
+  if (COLORS.includes(a.color) && !room.players.some((q) => q !== p && q.color === a.color)) p.color = a.color;
+  ponAspecto(p, a);
+}
+export function join(room, id, name, bot = false, look = null) {
   const old = room.players.find((p) => p.id === id);
-  if (old) { old.on = true; old.name = cleanName(name); return old; }
+  if (old) { old.on = true; old.name = cleanName(name); if (room.phase === 'lobby') viste(room, old, look); return old; }
   if (room.players.length >= MAX) return null;
   const p = { id, name: cleanName(name), color: freeColor(room.players), bot, on: true, wins: 0, card: {} };
   room.players.push(p);
+  viste(room, p, look);
   return p;
 }
 export const addBot = (room) => join(room, `bot-${Math.random().toString(36).slice(2, 8)}`, freeBotName(room.players), true);
@@ -147,6 +158,8 @@ export function merge(mine, r, id, waiting) {
   return r;
 }
 
+export const okCara = (room, id, e) => room?.phase === 'game' && Number.isInteger(e) && e >= 0 && e < CARAS && room.players.some((p) => p.id === id);
+
 // Lo que llega por la red es de fuera: solo se acepta una sala con pinta de sala
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const okCard = (c) => !!c && typeof c === 'object' && Object.entries(c).every(([k, v]) => isCat(k) && int(v, 0, 60));
@@ -155,7 +168,7 @@ export function sane(r) {
   return !!r && typeof r === 'object' && ['lobby', 'game', 'over'].includes(r.phase) && int(r.rounds, 1, MAX_ROUNDS) && int(r.round, 1, MAX_ROUNDS)
     && [r.game, r.n, r.term, r.rev].every((v) => int(v, 0, 1e9))
     && Array.isArray(r.players) && r.players.length <= MAX
-    && r.players.every((p) => p && okId(p.id) && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && int(p.wins, 0, 1e6) && okCard(p.card))
+    && r.players.every((p) => p && okId(p.id) && typeof p.name === 'string' && p.name.length <= 14 && COLORS.includes(p.color) && sanoAspecto(p) && int(p.wins, 0, 1e6) && okCard(p.card))
     && (r.phase === 'lobby' || int(r.turn, 0, r.players.length - 1))
     && Array.isArray(r.dice) && r.dice.length === DICE && r.dice.every((v) => v === 0 || isDie(v)) && int(r.rollsUsed, 0, ROLLS_PER_TURN)
     && isIdx(r.reroll) && isIdx(r.rolled) && (r.picked === null || isCat(r.picked)) && okVec(r.vec)

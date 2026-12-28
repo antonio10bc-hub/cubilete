@@ -4,7 +4,12 @@ import { createDiceTray } from './dice3d.js';
 import { sound } from './audio.js';
 import { createHelp } from './ayuda.js';
 import * as Room from './room.js';
-import { MAX as MAX_PLAYERS, MIN as MIN_ONLINE, cleanCode, cleanName, freeBotName, freeColor, rollAction, seated } from './sala.js';
+import { MAX as MAX_PLAYERS, MIN as MIN_ONLINE, COLORS, TINTES, cleanCode, cleanName, freeBotName, freeColor, rollAction, seated, viste } from './sala.js';
+import { cab, marca, rico } from './cabeza.js';
+import { cara, DICE as CARITAS } from './caras.js';
+import { createEditor } from './editor.js';
+import { createMano } from './mano.js';
+import { podiumImage, shareImage } from './compartir.js';
 import { V } from './version.js';
 
 const SAVE_KEY = 'cubilete:v1';
@@ -46,7 +51,7 @@ document.querySelectorAll('.brand-dice .die').forEach((el) => { el.outerHTML = d
 let toastTimer;
 function toast(msg) {
   const t = $('toast');
-  t.textContent = msg;
+  t.innerHTML = rico(msg);
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
@@ -76,11 +81,11 @@ $('settings').addEventListener('click', (e) => { if (e.target.id === 'settings')
 
 // ---------- Cómo se juega: capturas reales en img/ayuda; x, y = dónde se toca, en % ----------
 const help = createHelp($('info'), () => [
-  ...(view === 'home' || S.net ? [{ img: 'img/ayuda/sala.webp', t: 'Crea sala e invita', x: 28, y: 63 }] : []),
-  { img: 'img/ayuda/tira.webp', t: 'Tira los dados', x: 50, y: 35 },
+  ...(view === 'home' || S.net ? [{ img: 'img/ayuda/sala.webp', t: 'Crea sala e invita', x: 28, y: 58 }] : []),
+  { img: 'img/ayuda/tira.webp', t: 'Tira los dados', x: 50, y: 34 },
   { img: 'img/ayuda/relanza.webp', t: 'Repite los que quieras', x: 50, y: 37 },
-  { img: 'img/ayuda/apunta.webp', t: 'Apunta tu jugada', x: 72, y: 34 },
-  ...(view !== 'home' && !S.net ? [{ img: 'img/ayuda/pasa.webp', t: 'Pasa el móvil', x: 50, y: 62 }] : []),
+  { img: 'img/ayuda/apunta.webp', t: 'Apunta tu jugada', x: 72, y: 50 },
+  ...(view !== 'home' && !S.net ? [{ img: 'img/ayuda/pasa.webp', t: 'Pasa el móvil', x: 50, y: 77 }] : []),
   { img: 'img/ayuda/gana.webp', t: '¡Gana quien más sume!' },
 ], {
   onOpen() { sound.playModalOpen(); sound.setMusicMuffled(true); scheduleCTA(); },
@@ -99,6 +104,15 @@ function showView(name) {
   keepAwake();
 }
 
+// ---------- Móviles justos: sin los efectos que obligan a repintar (css, .lite). Se nota tirando los dados y se recuerda una semana ----------
+const LITE = 'cubilete.lite';
+let slowRolls = 0;
+function goLite() {
+  document.documentElement.classList.add('lite');
+  try { localStorage.setItem(LITE, Date.now()); } catch { /* da igual */ }
+}
+try { if (/[?&]lite=1/.test(location.search) || Date.now() - localStorage.getItem(LITE) < 6048e5) document.documentElement.classList.add('lite'); } catch { /* da igual */ }
+
 // La pantalla no se apaga durante la partida (el sistema suelta el bloqueo al salir de la app)
 let awake = null;
 async function keepAwake() {
@@ -114,16 +128,23 @@ document.addEventListener('visibilitychange', keepAwake);
 const CROWN = '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 16V4l6 5 4-8 4 8 6-5v12z" fill="#ffcf6e" stroke="#3d2b1f" stroke-width="2" stroke-linejoin="round"/></svg>';
 const wins = (n) => (n > 0 ? `<i class="wins" aria-label="${n} ${n === 1 ? 'victoria' : 'victorias'}">${CROWN}${n}</i>` : '');
 
+// Hasta que se abre una vez, un aviso dice que el personaje se puede cambiar
+const PJ_SEEN = 'cubilete.personaje';
+let pjSeen = false;
+try { pjSeen = !!localStorage.getItem(PJ_SEEN); } catch { /* da igual */ }
+
 function playerRow(p, i) {
   const mine = S.net && p.id === Room.S.id;
   const edit = S.net ? mine : !p.bot;
   const tag = p.bot ? 'Bot' : S.net && p.id === Room.S.hostId ? 'Anfitrión' : S.net && !p.on ? 'Sin red' : '';
   const canRemove = !S.net || (Room.S.host && !mine);
+  const tip = edit && !pjSeen && i === S.players.findIndex((q) => (S.net ? q.id === Room.S.id : !q.bot));
   return `
-      <li class="player-row ${mine ? 'mine' : ''} ${S.net && !p.on && !p.bot ? 'off' : ''}" style="--c:${p.color}">
+      <li class="player-row ${mine ? 'mine' : ''} ${tip ? 'nuevo' : ''} ${S.net && !p.on && !p.bot ? 'off' : ''}" style="--c:${p.color}">
+        ${edit ? `<button class="cara-b" type="button" data-pj="${i}" aria-label="${mine ? 'Cambiar tu personaje' : `Cambiar el personaje de ${esc(p.name)}`}">${cab(p)}</button>` : cab(p)}
         <input data-name="${i}" value="${esc(p.name)}" placeholder="${esc(p.name)}" maxlength="14" spellcheck="false" autocomplete="off" enterkeyhint="done" aria-label="${mine ? 'Tu nombre' : 'Nombre'}" ${edit ? '' : 'readonly tabindex="-1"'} />
         ${S.net ? wins(p.wins) : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
-        ${canRemove ? `<button class="rm" type="button" data-rm="${i}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}
+        ${canRemove ? `<button class="rm" type="button" data-rm="${i}" aria-label="Quitar a ${esc(p.name)}">✕</button>` : ''}${tip ? '<b class="pista" aria-hidden="true">¡Toca y cámbiate!</b>' : ''}
       </li>`;
 }
 
@@ -139,6 +160,7 @@ function renderLobby() {
     if (net && S.players.length > shownCount) list.scrollTop = list.scrollHeight; // que se vea al que acaba de entrar
     shownCount = S.players.length;
   }
+  editor.pinta();
   $('player-count').textContent = S.players.length;
   $('rounds-value').textContent = S.rounds;
   document.querySelectorAll('[data-rounds]').forEach((b) => { b.classList.toggle('on', +b.dataset.rounds === S.rounds); b.disabled = !canSet; });
@@ -186,7 +208,43 @@ $('btn-add-bot').addEventListener('click', () => {
   if (S.net) { sound.join(true); Room.host.bot(); } else addPlayer(freeBotName(S.players), true);
 });
 
+// ---------- Tu personaje: el de quien se toque (en una sala, solo el tuyo) ----------
+let pjId = '';
+const pjPlayer = () => S.players.find((p) => p.id === pjId);
+const editor = createEditor($('pj'), {
+  COLORS, nombres: TINTES, mine: pjPlayer, room: () => S,
+  look: (a) => {
+    if (S.net) { Room.look(a); return; }
+    viste(S, pjPlayer(), a);
+    save();
+    renderLobby();
+  },
+  name: (v) => {
+    if (S.net) { rememberName(v); Room.rename(v); return; }
+    pjPlayer().name = cleanName(v);
+    save();
+    renderLobby();
+  },
+  snd: (k) => { if (k === 'abre') sound.playModalOpen(); else if (k === 'cierra') sound.playModalClose(); else sound.playOptionSelect(); },
+  onClose: () => { scheduleCTA(); setTimeout(updateIfStale, 400); },
+});
+function openEditor(id) {
+  if (view !== 'lobby') return;
+  pjId = id;
+  pjSeen = true;
+  try { localStorage.setItem(PJ_SEEN, 1); } catch { /* da igual */ }
+  renderLobby();
+  editor.abre();
+}
+
+let blurAt = -1e4;
 $('player-list').addEventListener('click', (e) => {
+  const pj = e.target.closest('[data-pj]');
+  if (pj) { // si se estaba escribiendo un nombre, primero se guarda
+    const { id } = S.players[pj.dataset.pj];
+    setTimeout(() => openEditor(id), performance.now() - blurAt < 200 ? 200 : 0);
+    return;
+  }
   const rm = e.target.closest('[data-rm]');
   if (!rm) return;
   if (S.net) { sound.leave(); Room.host.kick(S.players[rm.dataset.rm]?.id); return; }
@@ -208,6 +266,7 @@ $('player-list').addEventListener('focusin', (e) => {
   if (p && DEFAULT_NAME.test(p.name)) e.target.value = '';
 });
 $('player-list').addEventListener('focusout', (e) => {
+  if (e.target.matches('input')) blurAt = performance.now();
   const p = rowPlayer(e);
   if (S.net) {
     const name = e.target.value.trim();
@@ -264,6 +323,7 @@ function beginTurn() {
   if (p.bot) { $('handoff').hidden = true; playBot(); return; }
   const humans = S.players.filter((x) => !x.bot).length;
   if (humans === 1) { $('handoff').hidden = true; if (S.players.length > 1) sound.myTurn(); return; }
+  $('handoff-cara').innerHTML = cab(p);
   $('handoff-name').textContent = p.name;
   $('handoff-name').style.color = p.color;
   $('handoff-sub').textContent = `Ronda ${S.round} de ${S.rounds} · llevas ${totalScore(p.card)} puntos`;
@@ -274,6 +334,7 @@ function beginTurn() {
 $('btn-handoff').addEventListener('click', () => {
   sound.playConfirm();
   $('handoff').hidden = true;
+  guide();
 });
 
 function renderGame() {
@@ -299,6 +360,8 @@ function renderGame() {
 
   renderSheet(p);
   renderActions(p);
+  $('caras').hidden = !S.net || !lock || S.phase !== 'game';
+  guide();
 }
 
 // Carrusel de turnos: anterior · actual · siguiente. Rota al pasar turno.
@@ -310,7 +373,7 @@ function renderRotor() {
     if (i == null) return `<div class="rs ${cls} empty-slot"></div>`;
     const x = S.players[i];
     const lbl = cls === 'prev' ? 'Ha jugado' : cls === 'next' ? 'Siguiente' : S.net && x.id === Room.S.id ? 'Tu turno' : 'Turno de';
-    return `<div class="rs ${cls}" style="--pc:${x.color}"><span class="rl"><span>${lbl}</span><b>${totalScore(x.card)} pts</b></span><span class="rn ${x.name.length > 8 ? 'long' : ''}">${esc(x.name)}${cls === 'cur' && x.bot ? '<span class="tag">bot</span>' : ''}</span></div>`;
+    return `<div class="rs ${cls}" style="--pc:${x.color}"><span class="rl"><span>${lbl}</span><b>${totalScore(x.card)} pts</b></span><span class="rn ${x.name.length > 8 ? 'long' : ''}">${cab(x)}<i>${esc(x.name)}</i>${cls === 'cur' && x.bot ? '<span class="tag">bot</span>' : ''}</span></div>`;
   };
   const prev = n > 1 && !first ? (S.turn - 1 + n) % n : null;
   const next = n > 1 ? (S.turn + 1) % n : null;
@@ -368,10 +431,12 @@ async function roll(vec = null) {
   if (!idx.length) return;
   if (S.net) {
     if (locked()) return;
+    learnRoll();
     const tray = $('tray');
     Room.play({ ...rollAction(S, idx), vec: vec && { ...vec, x: vec.x / tray.clientWidth, y: vec.y / tray.clientHeight } });
     return; // la sala la devuelve por syncRoom, igual que a los demás
   }
+  if (!locked()) learnRoll();
   const values = idx.map(() => rollDie());
   await animateRoll(idx, values, vec);
 }
@@ -415,6 +480,7 @@ const dice = createDiceTray($('tray'), {
     if (S.rollsUsed === 0) { roll(); return; }
     S.reroll = S.reroll.includes(i) ? S.reroll.filter((x) => x !== i) : [...S.reroll, i];
     if (S.net) Room.select(S.reroll, S.picked);
+    mano.hecho('marca');
     sound.dieTap(S.reroll.includes(i));
     dice.clearHighlight();
     save();
@@ -426,6 +492,7 @@ const dice = createDiceTray($('tray'), {
   },
   onBump: (kind, force, pan) => sound.bump(kind, force, pan),
   onSettle: () => sound.settle(),
+  onPace: (ms) => { if (!document.hidden && ms > 30 && ++slowRolls === 2) goLite(); },
 });
 
 $('sheet').addEventListener('click', (e) => {
@@ -433,6 +500,7 @@ $('sheet').addEventListener('click', (e) => {
   if (!c || c.disabled) return;
   S.picked = S.picked === c.dataset.cat ? null : c.dataset.cat;
   if (S.net) Room.select(S.reroll, S.picked);
+  mano.hecho('casilla');
   if (S.picked) sound.playOptionSelect(); else sound.playToggle(false);
   save();
   renderGame();
@@ -447,13 +515,71 @@ function commit() {
   const pts = scoreFor(S.picked, S.dice);
   p.card[S.picked] = pts;
   sound.write(pts);
-  toast(`${p.name}: ${CAT_BY_ID[S.picked].name} ${pts ? `+${pts}` : 'tachado'}`);
+  toast(`${marca(p)}: ${CAT_BY_ID[S.picked].name} ${pts ? `+${pts}` : 'tachado'}`);
   S.turn += 1;
   if (S.turn >= S.players.length) { S.turn = 0; S.round += 1; }
   resetTurn();
   if (S.round > S.rounds) { S.phase = 'over'; save(); showFinal(); return; }
   save();
   beginTurn();
+}
+
+// La mano que enseña el gesto, la primera vez que te toca cada cosa. Después ya avisan las llamadas a la acción
+const mano = createMano({ clave: 'cubilete.gestos', espera: { tira: 0, marca: 0, relanza: 0, casilla: 0 } });
+$('view-game').append(mano.e);
+const learnRoll = () => mano.hecho(S.rollsUsed ? 'relanza' : 'tira');
+let adviceKey = '', advice = null;
+function whatNext() {
+  if (view !== 'game' || S.phase !== 'game' || S.picked || busy || locked() || !['handoff', 'table-overlay', 'settings', 'info'].every((id) => $(id).hidden)) return null;
+  const at = (id, el, top) => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { k: 'toca', id, x: r.left + r.width / 2, y: top ? r.top + top : r.top + r.height / 2, fijo: true };
+  };
+  if (!S.rollsUsed) { const r = $('tray').getBoundingClientRect(); return { k: 'toca', id: 'tira', x: r.left + r.width * 0.84, y: r.top + r.height * 0.3, fijo: true }; } // a un lado, sin tapar el cartel
+  if (S.reroll.length) return at('relanza', $('tray'), 18);
+  const key = `${S.game}-${S.round}-${S.turn}-${S.dice}-${S.rollsUsed}`, { card } = current();
+  if (key !== adviceKey) { adviceKey = key; advice = S.rollsUsed < ROLLS_PER_TURN ? chooseReroll(card, S.dice)[0] ?? null : null; }
+  return advice === null ? at('casilla', document.querySelector(`#sheet [data-cat="${chooseCategory(card, S.dice)}"]`)) : at('marca', document.querySelector(`#tray .d3[data-i="${advice}"]`));
+}
+let guiding = false, guideAt = 0;
+function guide() { // solo gasta fotogramas mientras hay mano que enseñar
+  if (guiding) return;
+  guiding = true;
+  guideAt = performance.now();
+  requestAnimationFrame(guideStep);
+}
+function guideStep(now) {
+  const wants = mano.frame(whatNext(), Math.min(0.05, Math.max(0, now - guideAt) / 1000));
+  guideAt = now;
+  if (wants || mano.visible) requestAnimationFrame(guideStep); else guiding = false;
+}
+addEventListener('pointerdown', () => mano.toca(true), true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { mano.toca(false); if (view === 'game') setTimeout(guide, 60); }, true);
+
+// Caritas mientras juegan los demás, solo en una sala
+$('caras').innerHTML = CARITAS.map((t, i) => `<button type="button" data-cara="${i}" aria-label="${t}">${cara(i)}</button>`).join('');
+let faceAt = -1e4;
+$('caras').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cara]');
+  if (!b || performance.now() - faceAt < 1000) return;
+  faceAt = performance.now();
+  $('caras').classList.add('espera');
+  setTimeout(() => $('caras').classList.remove('espera'), 1000);
+  sound.playOptionSelect();
+  Room.face(+b.dataset.cara);
+});
+function showFace(id, e) {
+  const p = S.players.find((q) => q.id === id), box = $('caras-fx');
+  if (!p || view !== 'game' || document.hidden) return;
+  for (const o of box.querySelectorAll(`[data-de="${id}"]`)) o.remove(); // una por persona
+  while (box.children.length > 4) box.firstChild.remove();
+  const d = document.createElement('div');
+  d.dataset.de = id;
+  d.style.setProperty('--c', p.color);
+  d.innerHTML = `${cab(p)}${cara(e)}`;
+  box.append(d);
+  setTimeout(() => d.remove(), 2200);
 }
 
 async function playBot() {
@@ -508,7 +634,7 @@ $('btn-quit').addEventListener('click', () => {
 
 // ==================== TABLA Y FINAL ====================
 function tableHTML() {
-  const head = `<tr><th></th>${S.players.map((p) => `<th style="color:${p.color}">${esc(p.name)}</th>`).join('')}</tr>`;
+  const head = `<tr><th></th>${S.players.map((p) => `<th class="${S.net && p.id === Room.S.id ? 'yo' : ''}" style="color:${p.color}">${cab(p)}${esc(p.name)}</th>`).join('')}</tr>`;
   const rows = CATEGORIES.map((c) => `<tr><td>${c.name}</td>${S.players.map((p) => {
     const v = p.card[c.id];
     return `<td class="${v === 0 ? 'x' : ''}">${v == null ? '·' : v === 0 ? '✕' : v}</td>`;
@@ -527,10 +653,10 @@ function openTable(final) {
     const winners = ranked.filter((r) => r.pos === 1);
     if (S.players.length > 1) $('table-title').textContent = winners.length > 1 ? 'Empate' : `Gana ${winners[0].player.name}`;
     $('podium').innerHTML = ranked.map(({ player: p, pos }) => `
-      <div class="pl ${pos === 1 ? 'first' : ''}"><span class="pos">${pos}º</span><span class="dot" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="pts">${totalScore(p.card)}</span></div>`).join('');
+      <div class="pl ${pos === 1 ? 'first' : ''} ${S.net && p.id === Room.S.id ? 'yo' : ''}"><span class="pos">${pos}º</span><i class="dot" style="background:${p.color}">${cab(p)}</i><span class="nm">${esc(p.name)}</span><span class="pts">${totalScore(p.card)}</span></div>`).join('');
     $('table-actions').innerHTML = S.net ? finalActions() : `
       <button class="btn btn-gold btn-big" data-act="again">Revancha</button>
-      <button class="btn btn-warm" data-act="lobby">Volver al lobby</button>`;
+      <div class="lobby-acts">${SHARE}<button class="btn btn-warm" data-act="lobby">Volver al lobby</button></div>`;
   } else {
     $('podium').innerHTML = '';
     $('table-actions').innerHTML = '<button class="btn btn-warm" data-act="close">Cerrar</button>';
@@ -540,18 +666,33 @@ function openTable(final) {
   $('table-body').scrollTop = 0;
 }
 
+// La imagen se prepara en cuanto sale el final: los móviles solo dejan compartir justo después del toque
+const SHARE = '<button class="btn btn-olive" data-act="share">Compartir</button>';
+let card = null; // promesa con la imagen
+function prepareCard() {
+  const players = structuredClone(S.players), mine = card = new Promise((ok) => { setTimeout(ok, 700); }).then(() => (mine === card ? podiumImage({ ranked: ranking(players), players, url: location.host }) : null));
+  mine.catch(() => {});
+}
+async function share() {
+  try {
+    const r = await shareImage(await card, 'Así ha quedado la partida de Cubilete. ¿Quién se apunta?', location.origin + location.pathname);
+    if (r === 'saved') toast('Imagen guardada');
+  } catch { toast('No se ha podido hacer la imagen'); }
+}
+
 function finalActions() {
   const few = seated(S).length < MIN_ONLINE;
   return (Room.S.host
     ? `<button class="btn btn-gold btn-big" data-act="again" ${few ? 'disabled' : ''}>${few ? 'Falta otro jugador' : 'Revancha'}</button>
-      <div class="lobby-acts"><button class="btn btn-warm" data-act="lobby">A la sala</button>`
-    : '<p class="muted wait-host">Espera a que siga el anfitrión</p><div class="lobby-acts">') + '<button class="btn btn-warm" data-act="leave">Salir</button></div>';
+      <div class="lobby-acts">${SHARE}<button class="btn btn-warm" data-act="lobby">A la sala</button>`
+    : '<p class="muted wait-host">Espera a que siga el anfitrión</p><div class="lobby-acts">' + SHARE) + '<button class="btn btn-warm" data-act="leave">Salir</button></div>';
 }
 
 function showFinal() {
   syncMusic();
   keepAwake();
   renderGame();
+  prepareCard();
   openTable(true);
 }
 
@@ -559,6 +700,7 @@ $('btn-table').addEventListener('click', () => openTable(false));
 $('table-actions').addEventListener('click', (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
+  if (act === 'share') { sound.playOptionSelect(); share(); return; }
   if (S.net && act !== 'close') {
     if (act === 'again') Room.host.start();
     if (act === 'lobby') { sound.playBack(); Room.host.lobby(); }
@@ -589,7 +731,7 @@ function scheduleCTA() {
   ctaTimer = setTimeout(() => ctaTargets().forEach(([el, cls = 'cta']) => el?.classList.add(cls)), CTA_DELAY);
 }
 function ctaTargets() {
-  if (!$('settings').hidden || !$('info').hidden) return [];
+  if (!$('settings').hidden || !$('info').hidden || editor.abierto) return [];
   if (!$('table-overlay').hidden) return S.phase === 'over' ? [[document.querySelector('[data-act="again"]:not(:disabled)')]] : [];
   if (!$('handoff').hidden) return [[$('btn-handoff')]];
   if (view === 'home') return [];
@@ -620,6 +762,7 @@ function syncRoom(r) {
   const live = prev.net && !prev.waiting; // si se acaba de entrar, se pone todo sin animar
   S = { ...structuredClone(r), net: true, pending: null };
   renderSettings();
+  if (r.phase !== 'lobby') editor.cierra();
   if (r.phase === 'lobby') {
     stopTurn();
     $('table-overlay').hidden = true;
@@ -632,7 +775,7 @@ function syncRoom(r) {
   if (live && r.log && r.log.n !== prev.log?.n) {
     const who = r.players.find((p) => p.id === r.log.id);
     sound.write(r.log.pts);
-    if (who && r.phase === 'game') toast(`${who.name}: ${CAT_BY_ID[r.log.cat].name} ${r.log.pts ? `+${r.log.pts}` : 'tachado'}`);
+    if (who && r.phase === 'game') toast(`${marca(who)}: ${CAT_BY_ID[r.log.cat].name} ${r.log.pts ? `+${r.log.pts}` : 'tachado'}`);
   }
   const newGame = !live || prev.phase === 'lobby' || prev.game !== r.game;
   if (view !== 'game' || newGame) {
@@ -685,6 +828,7 @@ setInterval(() => {
 }, 500);
 
 function goHome() {
+  editor.cierra(false);
   stopTurn();
   S = local;
   for (const id of ['handoff', 'table-overlay']) $(id).hidden = true;
@@ -707,6 +851,7 @@ Room.init({
   state: syncRoom,
   note: toast,
   out: (why) => { goHome(); toast(why); },
+  face: showFace,
   slow: () => toast('Nadie contesta. ¿Está bien el código?'),
   net: (st) => { $('net-status').textContent = !S.net || st === 'connected' ? '' : st === 'error' ? 'Sin conexión. Reintentando…' : 'Conectando…'; },
   old: () => checkVersion(true),
@@ -813,7 +958,7 @@ function renderSettings() {
   const html = S.players.map((p) => {
     const mine = p.id === Room.S.id;
     const state = p.id === Room.S.hostId ? 'Anfitrión' : p.bot ? 'Bot' : p.on ? 'Jugando' : 'Sin red';
-    return `<li class="${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}"><span><b>${esc(p.name)}${mine ? ' (tú)' : ''}</b><small>${state}</small></span>${wins(p.wins)}${Room.S.host && !mine ? `<button class="btn btn-warm" type="button" data-out="${esc(p.id)}" aria-label="Sacar a ${esc(p.name)}">Sacar</button>` : ''}</li>`;
+    return `<li class="${mine ? 'yo' : ''} ${p.on || p.bot ? '' : 'off'}" style="--c:${p.color}">${cab(p)}<span><b>${esc(p.name)}${mine ? ' (tú)' : ''}</b><small>${state}</small></span>${wins(p.wins)}${Room.S.host && !mine ? `<button class="btn btn-warm" type="button" data-out="${esc(p.id)}" aria-label="Sacar a ${esc(p.name)}">Sacar</button>` : ''}</li>`;
   }).join('');
   if (html !== setKey) $('set-players').innerHTML = setKey = html;
 }
@@ -845,7 +990,7 @@ async function checkVersion(odd = false) {
   checking = false;
 }
 function updateIfStale() {
-  if (!stale || view === 'game' || document.activeElement?.matches('input')) return;
+  if (!stale || view === 'game' || editor.abierto || document.activeElement?.matches('input')) return;
   sessionStorage.setItem('cubilete.upd', stale);
   stale = '';
   location.reload();

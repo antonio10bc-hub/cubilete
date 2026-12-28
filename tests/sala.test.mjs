@@ -99,3 +99,34 @@ test('salas raras de la red, fuera', () => {
   R.start(r);
   for (const bad of [null, { ...r, dice: [9, 1, 1, 1, 1] }, { ...r, turn: 5 }, { ...r, rounds: 99 }, { ...r, players: [{ ...r.players[0], color: 'red;x' }] }, { ...r, players: [{ ...r.players[0], card: { unos: '<b>' } }] }]) assert.equal(R.sane(bad), false);
 });
+
+test('el personaje se guarda en la sala, y nadie roba un color ni cuela valores raros', () => {
+  const r = R.newRoom();
+  R.join(r, 'a', 'Ana', false, { color: R.COLORS[3], pi: 2, pe: 1, so: 5 });
+  R.join(r, 'b', 'Bea', false, { color: R.COLORS[3], pi: 99, so: 'x' });
+  const [a, b] = r.players;
+  assert.deepEqual([a.color, a.pi, a.pe, a.so], [R.COLORS[3], 2, 1, 5]);
+  assert.notEqual(b.color, a.color);
+  assert.equal(b.pi, undefined);
+  assert.ok(R.sane(JSON.parse(JSON.stringify(r))));
+  R.start(r);
+  R.join(r, 'a', 'Ana', false, { so: 9 }); // en plena partida no cambia
+  assert.equal(a.so, 5);
+  a.pi = 77;
+  assert.equal(R.sane(r), false);
+  assert.equal(R.TINTES.length, R.COLORS.length);
+});
+
+test('caritas: solo en partida, de alguien de la sala y de las que hay', () => {
+  const r = room();
+  assert.equal(R.okCara(r, 'p0', 1), false);
+  R.start(r);
+  assert.equal(R.okCara(r, 'p0', 1), true);
+  for (const [id, e] of [['x', 1], ['p0', 4], ['p0', -1], ['p0', '1'], ['p0', 0.5]]) assert.equal(R.okCara(r, id, e), false);
+});
+
+test('sw.js guarda todos los archivos del juego', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const at = (f) => new URL(`../${f}`, import.meta.url), sw = readFileSync(at('sw.js'), 'utf8');
+  for (const f of readdirSync(at('js/'))) assert.ok(sw.includes(`'js/${f}'`), `falta js/${f} en FILES`);
+});

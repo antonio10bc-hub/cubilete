@@ -17,6 +17,10 @@ const KEY = `cubilete.${Q.get('name') || ''}`;
 const me = store(`${KEY}.me`) || { id: `p${rid(11)}`, s: rid(24) };
 store(`${KEY}.me`, me);
 
+// Tu personaje se recuerda para otras salas
+const LOOK = `${KEY}.look`;
+const readLook = () => { try { return JSON.parse(localStorage.getItem(LOOK)) || {}; } catch { return {}; } };
+
 const GONE = 9000;      // sin noticias de un jugador: se le da por desconectado
 const HOST_GONE = 7000; // sin noticias del anfitrión: otro coge el relevo
 export const IDLE = 75000; // sin tocar nada en su turno: juega el bot por esa persona
@@ -24,7 +28,7 @@ const RESEND = 1200, GIVE_UP = 8000;
 
 const net = new RoomNetwork();
 const keys = new Map(), seen = new Map();
-export const S = { id: me.id, room: null, code: '', host: false, ok: false, net: false, name: '', hostId: null, movedAt: 0 };
+export const S = { id: me.id, room: null, code: '', host: false, ok: false, net: false, name: '', hostId: null, movedAt: 0, look: readLook() };
 let cb = {}, heard = 0, joinAt = 0, tries = 0, beat = 0, made = 0, dirty = false, told = 0;
 let sent = [];                 // jugadas mías que el anfitrión aún no ha confirmado
 let botAt = 0, botN = -1, awayAt = 0; // ritmo del bot (solo anfitrión)
@@ -63,14 +67,14 @@ function open() {
 }
 function ask() {
   joinAt = performance.now();
-  net.sendToHost({ type: 'JOIN', v: V, name: S.name });
+  net.sendToHost({ type: 'JOIN', v: V, name: S.name, look: S.look });
 }
 
 export function create(name) {
   Object.assign(S, { name: R.cleanName(name), code: R.newCode(), host: true, ok: true, hostId: S.id, room: R.newRoom() });
   keys.clear(); seen.clear(); sent = [];
   made = performance.now();
-  R.join(S.room, S.id, S.name);
+  R.join(S.room, S.id, S.name, false, S.look);
   open();
   push();
 }
@@ -122,6 +126,23 @@ export function rename(name) {
   save();
   show();
 }
+export function look(a) { // igual, pero con tu personaje
+  const p = mine();
+  if (!p || S.room.phase !== 'lobby') return;
+  Object.assign(S.look, a);
+  try { localStorage.setItem(LOOK, JSON.stringify(S.look)); } catch { /* se queda para esta sala */ }
+  R.viste(S.room, p, a);
+  if (S.host) { push(); return; }
+  ask();
+  show();
+}
+// Caritas: pasan por el anfitrión, una por segundo como mucho
+const faced = new Map();
+export function face(e) {
+  if (!R.okCara(S.room, S.id, e)) return;
+  if (S.host) net.broadcast({ type: 'CARA', id: S.id, e }); else net.sendToHost({ type: 'CARA', e });
+  cb.face?.(S.id, e);
+}
 const asHost = (f) => (...x) => { if (S.host && S.room && f(...x) !== false) push(); };
 export const host = {
   start: asHost(() => R.start(S.room)),
@@ -137,11 +158,17 @@ function serve(m) { // solo anfitrión
   const r = S.room;
   if (m.type === 'JOIN') {
     if (m.v !== V) cb.old?.();
-    if (!R.join(r, m.from, m.name)) { net.sendToClient(m.from, { type: 'FULL' }); return; }
+    if (!R.join(r, m.from, m.name, false, m.look)) { net.sendToClient(m.from, { type: 'FULL' }); return; }
     push();
   } else if (m.type === 'ACT') {
     if (r.auto || !R.action(r, m.from, m.a)) return;
     if (m.a.t === 'sel') { dirty = true; S.movedAt = performance.now(); } else push();
+  } else if (m.type === 'CARA') {
+    const now = performance.now();
+    if (!R.okCara(r, m.from, m.e) || now - (faced.get(m.from) || -1e4) < 700) return;
+    faced.set(m.from, now);
+    net.broadcast({ type: 'CARA', id: m.from, e: m.e });
+    cb.face?.(m.from, m.e);
   } else if (m.type === 'LEAVE') { R.leave(r, m.from); push(); }
 }
 
@@ -183,6 +210,7 @@ function onMessage(m) {
     if (p || m.type === 'JOIN') serve(m);
   } else if (m.type === 'FULL' && (m.from === S.hostId || !S.ok)) { quit(); cb.out?.('La sala está llena'); } else if (m.from === S.hostId) {
     if (m.type === 'BEAT') heard = now;
+    else if (m.type === 'CARA') { if (m.id !== S.id && R.okCara(S.room, m.id, m.e)) cb.face?.(m.id, m.e); }
     else if (m.type === 'HOST_CLOSED' && S.room) { R.leave(S.room, m.from); heard = now - HOST_GONE + 1000; }
   }
 }

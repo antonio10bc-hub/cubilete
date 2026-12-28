@@ -18,6 +18,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="preload" href="fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <!--pre--><link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/rules.js"><link rel="modulepreload" href="js/bot.js"><link rel="modulepreload" href="js/dice3d.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/audio-player.js"><link rel="modulepreload" href="js/audio-data.js"><link rel="modulepreload" href="js/ayuda.js"><link rel="modulepreload" href="js/room.js"><link rel="modulepreload" href="js/network.js"><link rel="modulepreload" href="js/sala.js"><link rel="modulepreload" href="js/aspecto.js"><link rel="modulepreload" href="js/version.js"><link rel="modulepreload" href="js/cabeza.js"><link rel="modulepreload" href="js/gorros.js"><link rel="modulepreload" href="js/caras.js"><link rel="modulepreload" href="js/editor.js"><link rel="modulepreload" href="js/mano.js"><link rel="modulepreload" href="js/compartir.js"><!--/pre-->
   <link rel="stylesheet" href="css/style.css" />
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -107,6 +108,7 @@
 
       <div class="tray-wrap">
         <div id="tray" class="tray"></div>
+        <div id="caras-fx" class="caras-fx" aria-hidden="true"></div>
         <div class="roll-info">
           <span id="roll-pips" class="roll-pips"></span>
           <span id="tray-hint" class="tray-hint">Tira los dados</span>
@@ -118,6 +120,7 @@
       <footer class="actions">
         <button id="btn-roll" class="btn btn-warm" type="button">Tirar</button>
         <button id="btn-next" class="btn btn-gold" type="button" disabled hidden>Apuntar ▸</button>
+        <div id="caras" class="caras" role="group" aria-label="Manda una carita" hidden></div>
       </footer>
     </section>
 
@@ -125,6 +128,7 @@
     <div id="handoff" class="overlay" hidden>
       <div class="card handoff-card">
         <span class="micro-label">Pasa el móvil a</span>
+        <div id="handoff-cara"></div>
         <h2 id="handoff-name" class="handoff-name"></h2>
         <p id="handoff-sub" class="muted"></p>
         <button id="btn-handoff" class="btn btn-gold btn-big" type="button">Es mi turno</button>
@@ -142,6 +146,9 @@
         <div id="table-actions" class="table-actions"></div>
       </div>
     </div>
+
+    <!-- ==================== TU PERSONAJE (js/editor.js) ==================== -->
+    <div id="pj" class="overlay" hidden></div>
 
     <!-- ==================== AJUSTES ==================== -->
     <div id="settings" class="overlay" hidden>

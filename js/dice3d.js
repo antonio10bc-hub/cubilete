@@ -16,7 +16,7 @@ const face = (v) => `<div class="face f${v}" data-v="${v}">${Array.from({ length
 const cubeHTML = () => `<div class="d3-shadow"></div><div class="cube">${[1, 2, 3, 4, 5, 6].map((f) => `<div class="core c${f}"></div>`).join('')}${[1, 2, 3, 4, 5, 6].map(face).join('')}</div>`;
 const near = (cur, target) => target + 360 * Math.round((cur - target) / 360);
 
-export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBump, onSettle }) {
+export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBump, onSettle, onPace }) {
   const label = document.createElement('div');
   label.className = 'd3-label';
   const hint = document.createElement('div');
@@ -101,13 +101,15 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
     }
 
     return new Promise((resolve) => {
-      let last = performance.now(), quiet = 0; // quiet: tiempo parados, en pasos de 1/60 s
+      let last = performance.now(), quiet = 0, frames = 0;
+      const began = last; // quiet: tiempo parados, en pasos de 1/60 s
       const all = [...moving, ...still];
       // Golpe de un dado: contra qué, con qué fuerza y a qué lado (-1 izquierda, 1 derecha)
       const bump = (kind, force, b) => onBump?.(kind, force, ((b.x + R) / W) * 2 - 1);
       const step = (now) => {
         const dt = Math.min(32, now - last) / 16.67;
         last = now;
+        frames += 1;
         let busy = 0;
         for (const b of moving) {
           b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
@@ -152,6 +154,7 @@ export function createDiceTray(tray, { canTap, canAim, onDieTap, onLaunch, onBum
         moving.forEach(draw);
         quiet = busy ? 0 : quiet + dt;
         if (quiet < 6) { raf = requestAnimationFrame(step); return; }
+        onPace?.((now - began) / frames); // ms por fotograma
         // Asentar en su cara y volver a la fila
         moving.forEach((b) => { faceUp(b, b.v); b.cube.classList.add('snap'); draw(b); });
         const dest = slots();
