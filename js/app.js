@@ -552,7 +552,8 @@ function guide() { // solo gasta fotogramas mientras hay mano que enseñar
 function guideStep(now) {
   const wants = mano.frame(whatNext(), Math.min(0.05, Math.max(0, now - guideAt) / 1000));
   guideAt = now;
-  if (wants || mano.visible) requestAnimationFrame(guideStep); else guiding = false;
+  // sigue hasta que se borra del todo: si para antes, se queda a medio desvanecer
+  if (wants || mano.e.style.opacity !== '0') requestAnimationFrame(guideStep); else guiding = false;
 }
 addEventListener('pointerdown', () => mano.toca(true), true);
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { mano.toca(false); if (view === 'game') setTimeout(guide, 60); }, true);
