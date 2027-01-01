@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#4a8f5b" />
+  <meta name="theme-color" content="#49a97f" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Cubilete" />
@@ -18,7 +18,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="preload" href="fonts/nunito-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <!--pre--><link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/rules.js"><link rel="modulepreload" href="js/bot.js"><link rel="modulepreload" href="js/dice3d.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/audio-player.js"><link rel="modulepreload" href="js/audio-data.js"><link rel="modulepreload" href="js/ayuda.js"><link rel="modulepreload" href="js/room.js"><link rel="modulepreload" href="js/network.js"><link rel="modulepreload" href="js/sala.js"><link rel="modulepreload" href="js/aspecto.js"><link rel="modulepreload" href="js/version.js"><link rel="modulepreload" href="js/cabeza.js"><link rel="modulepreload" href="js/gorros.js"><link rel="modulepreload" href="js/caras.js"><link rel="modulepreload" href="js/editor.js"><link rel="modulepreload" href="js/mano.js"><link rel="modulepreload" href="js/compartir.js"><!--/pre-->
+  <!--pre--><link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/portada.js"><link rel="modulepreload" href="js/cubos.js"><link rel="modulepreload" href="js/rules.js"><link rel="modulepreload" href="js/bot.js"><link rel="modulepreload" href="js/dice3d.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/audio-player.js"><link rel="modulepreload" href="js/audio-data.js"><link rel="modulepreload" href="js/ayuda.js"><link rel="modulepreload" href="js/room.js"><link rel="modulepreload" href="js/network.js"><link rel="modulepreload" href="js/sala.js"><link rel="modulepreload" href="js/aspecto.js"><link rel="modulepreload" href="js/version.js"><link rel="modulepreload" href="js/cabeza.js"><link rel="modulepreload" href="js/gorros.js"><link rel="modulepreload" href="js/caras.js"><link rel="modulepreload" href="js/editor.js"><link rel="modulepreload" href="js/mano.js"><link rel="modulepreload" href="js/compartir.js"><!--/pre-->
   <link rel="stylesheet" href="css/style.css" />
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -29,9 +29,9 @@
     <section id="view-home" class="view felt view-active">
       <div class="home-gears"><button class="gear-btn" type="button" data-info aria-label="Cómo se juega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 11v7"/><path d="M12 5.8v.1" stroke-width="3.8"/></svg></button><button class="gear-btn" type="button" data-settings aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
       <header class="home-brand">
-        <div class="brand-dice" aria-hidden="true"><span class="die die-sm" data-v="5"></span><span class="die die-sm" data-v="1"></span><span class="die die-sm" data-v="3"></span></div>
         <h1>Cubilete</h1>
         <p>Tres tiradas. Una casilla. Cero excusas.</p>
+        <div class="home-dados" aria-hidden="true"></div>
       </header>
       <div class="home-page">
         <div class="card">

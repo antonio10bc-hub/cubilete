@@ -4,8 +4,8 @@
 const CACHE = 'cubilete-v5';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.json',
-  'js/app.js', 'js/aspecto.js', 'js/audio.js', 'js/audio-data.js', 'js/audio-player.js', 'js/ayuda.js', 'js/bot.js', 'js/cabeza.js', 'js/caras.js', 'js/compartir.js',
-  'js/dice3d.js', 'js/editor.js', 'js/gorros.js', 'js/mano.js', 'js/network.js', 'js/room.js', 'js/rules.js', 'js/sala.js', 'js/version.js',
+  'js/app.js', 'js/aspecto.js', 'js/audio.js', 'js/audio-data.js', 'js/audio-player.js', 'js/ayuda.js', 'js/bot.js', 'js/cabeza.js', 'js/caras.js', 'js/compartir.js', 'js/cubos.js',
+  'js/dice3d.js', 'js/editor.js', 'js/gorros.js', 'js/mano.js', 'js/network.js', 'js/portada.js', 'js/room.js', 'js/rules.js', 'js/sala.js', 'js/version.js',
   'audio/sfx.m4a', 'audio/music-lobby.m4a', 'audio/music-game.m4a', 'audio/music-final.m4a',
   'favicon.png', 'icon-192.png', 'apple-touch-icon.png', 'img/sobremesa.png',
   'img/ayuda/sala.webp', 'img/ayuda/tira.webp', 'img/ayuda/relanza.webp', 'img/ayuda/apunta.webp', 'img/ayuda/pasa.webp', 'img/ayuda/gana.webp',

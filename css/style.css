@@ -99,7 +99,6 @@ input { -webkit-user-select: text; user-select: text; }
   padding: calc(var(--s) * 0.15); gap: calc(var(--s) * 0.03);
   position: relative;
 }
-.die-sm { --s: 34px; display: inline-grid; }
 .die::after { content: none; }
 .pip { border-radius: 50%; background: var(--c-ink); align-self: center; justify-self: center; width: 78%; aspect-ratio: 1; }
 .die[data-v="1"] .pip { background: var(--c-red); }
@@ -353,7 +352,7 @@ input { -webkit-user-select: text; user-select: text; }
    y solo se desplaza su lista; partida y Jugar, siempre a la vista. */
 .felt {
   position: fixed; inset: 0; gap: 0; padding: 0; align-items: center;
-  background: radial-gradient(ellipse at 50% 0, #4a8f5b, #2b5a37 75%);
+  background: conic-gradient(#5cbf94 25%, #49a97f 0 50%, #5cbf94 0 75%, #49a97f 0) 50% 0 / 104px 104px;
 }
 .lobby-top {
   display: flex; align-items: center; gap: 10px; width: 100%; max-width: 480px;
@@ -366,10 +365,6 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .lobby-top .gear-btn { flex: none; width: 44px; height: 44px; }
 .lobby-top .gear-btn svg { width: 25px; height: 25px; }
-.brand-dice { flex: none; display: flex; gap: 3px; }
-.brand-dice .die { --s: 29px; }
-.brand-dice .die:first-child { transform: rotate(-12deg) translateY(-3px); }
-.brand-dice .die:last-child { transform: rotate(9deg) translateY(4px); }
 
 .lobby-page {
   flex: 1 1 0 !important; min-height: 0; width: 100%; max-width: 480px;
@@ -446,7 +441,6 @@ input { -webkit-user-select: text; user-select: text; }
   .lobby-page .btn-big { padding: 9px; }
 }
 @media (max-width: 350px) {
-  .brand-dice { display: none; }
   .lobby-acts .btn { font-size: 15px; }
   .player-row .tag { font-size: 10px; padding: 3px 4px; }
   .rm { width: 24px; }
@@ -498,9 +492,8 @@ input { -webkit-user-select: text; user-select: text; }
 .home-brand { flex: 1 0 auto !important; min-height: 230px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: calc(60px + env(safe-area-inset-top)) 16px 24px; color: #fff; }
 .home-brand h1 { margin: 0; font: 700 min(92px, 20.5vw)/0.9 var(--font-title); paint-order: stroke fill; -webkit-text-stroke: 12px var(--c-ink-soft); filter: drop-shadow(0 6px 0 var(--c-ink-soft)); }
 .home-brand p { margin: 24px 0 0; text-wrap: balance; font: 400 24px/1.05 var(--font-hand); paint-order: stroke fill; -webkit-text-stroke: 5px var(--c-ink-soft); }
-.home-brand .brand-dice { gap: 10px; margin-bottom: 18px; }
-.home-brand .brand-dice .die { --s: 46px; }
-.home-brand .brand-dice .die:nth-child(2) { transform: translateY(-8px) rotate(4deg); }
+.home-fondo { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100%; } /* js/portada.js */
+.home-dados { flex: none; height: 92px; margin-top: 26px; } /* por aquí ruedan los dados */
 .home-page {
   width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 18px; padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
   background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(120, 160, 200, 0.22) 27px 28px), var(--c-notebook);
@@ -516,8 +509,9 @@ input { -webkit-user-select: text; user-select: text; }
 .link { min-height: 44px; border: 0; background: none; color: var(--c-muted); text-decoration: underline; cursor: pointer; align-self: center; }
 .invited :is(#join-form, #btn-local) { display: none; }
 .home-page :is(.btn, .link):focus-visible, .home-gears .gear-btn:focus-visible, .code-btn:focus-visible { outline: 3px solid var(--c-red); outline-offset: 2px; }
-@media (min-width: 520px) and (min-height: 481px) { .home-brand { flex: none !important; } .home-page { margin-bottom: 24px; } }
-@media (max-height: 640px) { .home-brand { min-height: 0; padding-bottom: 18px; } .home-brand .brand-dice { display: none; } .home-page { gap: 15px; } }
+@media (min-width: 520px) and (min-height: 481px) { .home-dados { height: 150px; } .home-brand { flex: none !important; } .home-page { margin-bottom: 24px; } }
+@media (max-height: 760px) and (orientation: portrait) { .home-brand { min-height: 0; padding-bottom: 8px; } .home-brand p { margin-top: 16px; font-size: min(22px, 5.6vw); white-space: nowrap; } .home-dados { height: 76px; margin-top: 12px; } .home-page { gap: 14px; padding-top: 18px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); } .home-page .btn-big { margin-top: 12px; } }
+@media (max-height: 600px) { .home-brand { min-height: 0; padding-bottom: 18px; } .home-dados { display: none; } .home-page { gap: 14px; } }
 @media (max-height: 480px) and (orientation: landscape) { .home-brand { padding-top: 16px; } .home-brand h1 { font-size: 56px; } .home-brand p { margin-top: 14px; } }
 
 /* ---------- Sala ---------- */

@@ -1,3 +1,4 @@
+import { createPortada } from './portada.js';
 import { CATEGORIES, CAT_BY_ID, DICE, MAX_ROUNDS, ROLLS_PER_TURN, UPPER_BONUS, bestHand, hasBonus, ranking, UPPER_TARGET, rollDie, scoreFor, totalScore, upperSum } from './rules.js';
 import { chooseCategory, chooseReroll } from './bot.js';
 import { createDiceTray } from './dice3d.js';
@@ -13,7 +14,6 @@ import { podiumImage, shareImage } from './compartir.js';
 import { V } from './version.js';
 
 const SAVE_KEY = 'cubilete:v1';
-const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -41,12 +41,7 @@ const current = () => S.players[S.turn];
 const locked = () => (S.net ? current().id !== Room.S.id || S.auto : current().bot);
 
 // ---------- Utilidades de UI ----------
-function dieHTML(v, i, extra = '') {
-  if (!v) return `<div class="die blank ${extra}" data-i="${i}"></div>`;
-  const cells = Array.from({ length: 9 }, (_, k) => (PIPS[v].includes(k) ? '<span class="pip"></span>' : '<span></span>')).join('');
-  return `<div class="die ${extra}" data-v="${v}" data-i="${i}">${cells}</div>`;
-}
-document.querySelectorAll('.brand-dice .die').forEach((el) => { el.outerHTML = dieHTML(+el.dataset.v, 0, 'die-sm'); });
+createPortada($('view-home'));
 
 let toastTimer;
 function toast(msg) {
@@ -99,7 +94,7 @@ const syncMusic = () => sound.setMusicTrack(view !== 'game' ? 'lobby' : { lobby:
 function showView(name) {
   view = name;
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('view-active', v.id === `view-${name}`));
-  document.querySelector('meta[name="theme-color"]').content = name === 'game' ? '#fbf6ea' : '#4a8f5b';
+  document.querySelector('meta[name="theme-color"]').content = name === 'game' ? '#fbf6ea' : '#49a97f';
   syncMusic();
   keepAwake();
 }
